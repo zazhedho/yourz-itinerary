@@ -83,10 +83,10 @@ const DayTimeline = ({ days = [], currency = 'IDR', canEdit = true, onDeleteDay,
       </header>
       {canEdit && <Link className="journal-add" state={{ tripId: day.trip_id }} to={`/itinerary-days/${day.id}/items/new`}>+ {t('addActivity')}</Link>}
       {weather?.loading && <p role="status">{t('loadingWeather')}</p>}
-      {weather?.error && <div role="alert">{t('weatherUnavailable')} <button type="button" onClick={() => onRetryWeather?.(day)}>{t('tryAgain')}</button></div>}
+      {weather?.error && <div role="alert">{t('weatherUnavailable')} <button className="chip-action" type="button" onClick={() => onRetryWeather?.(day)}>{t('tryAgain')}</button></div>}
       {weather?.data?.status === 'out_of_range' && <p>{t('weatherRange')}</p>}
       {weather?.data?.status === 'past_date' && <p>{t('weatherPast')}</p>}
-      {['limit_reached', 'provider_unavailable'].includes(weather?.data?.status) && <p>{t('weatherUnavailable')} {weather.data.status === 'provider_unavailable' && <button type="button" onClick={() => onRetryWeather?.(day)}>{t('tryAgain')}</button>}</p>}
+      {['limit_reached', 'provider_unavailable'].includes(weather?.data?.status) && <p>{t('weatherUnavailable')} {weather.data.status === 'provider_unavailable' && <button className="chip-action" type="button" onClick={() => onRetryWeather?.(day)}>{t('tryAgain')}</button>}</p>}
       {items.length ? <ol className="journal-lines">{items.map((item, index) => <li className="journal-line" key={item.id}>
         <div className="journal-time"><time>{formatTime(item.start_time) || '––:––'}</time>{item.end_time && <span>{formatTime(item.end_time)}</span>}<ItemWeather weather={weather?.data?.items?.find((entry) => entry.item_id === item.id)} onOpen={(event) => { setSelectedWeather(weather?.data?.items?.find((entry) => entry.item_id === item.id)); setWeatherTrigger(event.currentTarget) }} /></div>
         <div className="journal-entry"><h4>{item.title}</h4>{item.description && <p className="journal-note">{item.description}</p>}{item.location_name && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.latitude != null && item.longitude != null ? `${item.latitude},${item.longitude}` : item.location_name)}`} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden="true" /> {item.location_name}</a>}{Number(item.cost_estimate) > 0 && <p className="journal-cost">{formatMoney(item.cost_estimate, currency, locale)}</p>}</div>
