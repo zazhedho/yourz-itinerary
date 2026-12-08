@@ -47,3 +47,10 @@
 .account-links svg { flex: none; color: var(--color-action); }
 .account-links svg:last-child { color: var(--color-ink); }
 @media (prefers-reduced-motion: reduce) { .account-links a, .account-links button { transition: none; } .account-links a:hover, .account-links button:hover { transform: none; } }
+
+/* sessions: device rows */
+.account-session { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .85rem; padding: .85rem; margin-bottom: .6rem; border: 1.5px solid var(--color-hairline); border-radius: .5rem; background: #fff; }
+.account-session.is-current { border-color: var(--color-action); background: var(--color-field-light, #dceeea); }
+.account-session-icon { color: var(--color-action); }
+.account-session-body p { margin: .15rem 0 0; font-size: var(--text-sm); }
+.account-revoke { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .8rem; border: 1.5px solid var(--color-danger); border-radius: .4rem; background: transparent; color: var(--color-danger); font-weight: 800; }

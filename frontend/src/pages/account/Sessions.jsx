@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Monitor, Smartphone, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import ErrorBanner from '../../components/common/ErrorBanner'
@@ -32,9 +32,10 @@ const Sessions = () => {
   }
   return <section className="account-screen"><header className="account-header"><h1>{t('activeSessions')}</h1><p>{t('sessionsHelp')}</p></header>
     <ErrorBanner message={error} /><section className="account-section"><h2>{t('signedInDevices')}</h2>
-      {loading ? <p role="status">{t('loadingSessions')}</p> : sessions.length ? <div className="account-sessions">{sessions.map((session) => <article className="account-session" key={session.session_id}>
-        <div><strong>{session.device_info || t('unknownDevice')}</strong> {session.is_current_session && <span className="account-session-badge">{t('currentSession')}</span>}<p>IP: {session.ip || '–'}</p></div>
-        {!session.is_current_session && <button className="account-icon" type="button" aria-label={`${t('revokeSession')}: ${session.device_info || t('unknownDevice')}`} onClick={() => revoke(session)}><Trash2 aria-hidden="true" /></button>}
+      {loading ? <p role="status">{t('loadingSessions')}</p> : sessions.length ? <div className="account-sessions">{sessions.map((session) => <article className={session.is_current_session ? 'account-session is-current' : 'account-session'} key={session.session_id}>
+        {/iphone|android|mobile|ipad/i.test(session.device_info || '') ? <Smartphone aria-hidden="true" className="account-session-icon" size={22} /> : <Monitor aria-hidden="true" className="account-session-icon" size={22} />}
+        <div className="account-session-body"><strong>{session.device_info || t('unknownDevice')}</strong> {session.is_current_session && <span className="account-session-badge">{t('currentSession')}</span>}{session.ip && <p>IP: {session.ip}</p>}</div>
+        {!session.is_current_session && <button className="account-revoke" type="button" aria-label={`${t('revokeSession')}: ${session.device_info || t('unknownDevice')}`} onClick={() => revoke(session)}><Trash2 aria-hidden="true" size={18} /> {t('revoke')}</button>}
       </article>)}<button className="account-danger" disabled={sessions.length <= 1} type="button" onClick={() => revoke()}>{t('revokeOthers')}</button></div> : <p>{t('sessionsEmpty')}</p>}
     </section><ConfirmDialog {...dialogProps} /></section>
 }
