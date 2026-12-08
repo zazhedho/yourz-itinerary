@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronRight, KeyRound, LogOut, MonitorSmartphone } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import ErrorBanner from '../../components/common/ErrorBanner'
@@ -45,9 +46,9 @@ const Profile = () => {
     </form>
     <section className="account-section account-language"><h2>{t('language')}</h2><LanguageSwitch /></section>
     <section className="account-section"><h2>{t('securityAccess')}</h2><div className="account-links">
-      <Link to="/account/password"><strong>{t('changePassword')}</strong><span>{t('passwordHelp')}</span></Link>
-      <Link to="/account/sessions"><strong>{t('activeSessions')}</strong><span>{t('sessionsHelp')}</span></Link>
-      <button onClick={askSignOut} type="button"><strong>{t('signOut')}</strong><span>{t('signOutHelp')}</span></button>
+      <Link to="/account/password"><KeyRound aria-hidden="true" size={20} /><span className="account-link-text"><strong>{t('changePassword')}</strong><span>{t('passwordHelp')}</span></span><ChevronRight aria-hidden="true" size={20} /></Link>
+      <Link to="/account/sessions"><MonitorSmartphone aria-hidden="true" size={20} /><span className="account-link-text"><strong>{t('activeSessions')}</strong><span>{t('sessionsHelp')}</span></span><ChevronRight aria-hidden="true" size={20} /></Link>
+      <button onClick={askSignOut} type="button"><LogOut aria-hidden="true" size={20} /><span className="account-link-text"><strong>{t('signOut')}</strong><span>{t('signOutHelp')}</span></span><ChevronRight aria-hidden="true" size={20} /></button>
     </div></section>
     <section className="account-section"><h2>{t('dangerZone')}</h2><button className="account-danger" onClick={remove} type="button">{t('deleteAccount')}</button><p>{t('deleteAccountHelp')}</p></section>
     <ConfirmDialog {...dialogProps} />

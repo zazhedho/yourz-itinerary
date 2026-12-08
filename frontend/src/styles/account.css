@@ -37,3 +37,13 @@
 .account-danger { border: 2px solid var(--color-danger); color: var(--color-danger); background: transparent; border-radius: .4rem; font-weight: 800; }
 .account-header { position: relative; background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 6px), var(--color-field); border-radius: .5rem .5rem 1.25rem 1.25rem; box-shadow: 0 8px 18px rgba(10, 64, 60, .28); }
 .account-header::after { content: ''; position: absolute; inset: 6px; border: 1.5px dashed rgba(244, 251, 249, .35); border-radius: .4rem .4rem 1rem 1rem; pointer-events: none; }
+
+/* tappable rows: icon, label, chevron */
+.account-links { gap: .6rem; }
+.account-links a, .account-links button { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .85rem; min-height: 64px; padding: .75rem 1rem; border: 1.5px solid var(--color-ink); border-radius: .5rem; background: #fff; color: var(--color-ink); text-decoration: none; cursor: pointer; transition: transform .15s var(--ease-out), box-shadow .15s var(--ease-out), background .15s; }
+.account-links a:hover, .account-links button:hover { background: var(--color-now); box-shadow: 0 2px 6px rgba(29, 47, 90, .25); transform: translateY(-1px); }
+.account-links a:active, .account-links button:active { transform: none; box-shadow: none; }
+.account-link-text { display: grid; gap: .1rem; min-width: 0; }
+.account-links svg { flex: none; color: var(--color-action); }
+.account-links svg:last-child { color: var(--color-ink); }
+@media (prefers-reduced-motion: reduce) { .account-links a, .account-links button { transition: none; } .account-links a:hover, .account-links button:hover { transform: none; } }
