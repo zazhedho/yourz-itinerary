@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import AuthJourney from '../../components/common/AuthJourney'
 import { Link } from 'react-router-dom'
-import { MapPin, Plane } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 
 import { useT } from '../../i18n/useT'
 import LanguageSwitch from '../../components/common/LanguageSwitch'
@@ -68,21 +69,7 @@ const ForgotPassword = () => {
           <p>{t('auth16')}</p>
         </div>
 
-        <div className="auth-route" aria-hidden="true">
-          <span className="auth-route-track" />
-          <span className="auth-route-point start">
-            <MapPin size={14} />
-          </span>
-          <span className="auth-route-point middle">
-            <MapPin size={14} />
-          </span>
-          <span className="auth-route-point end">
-            <MapPin size={14} />
-          </span>
-          <span className="auth-route-traveler">
-            <Plane size={18} />
-          </span>
-        </div>
+        <AuthJourney />
       </section>
 
       <div className="auth-form-wrapper">
