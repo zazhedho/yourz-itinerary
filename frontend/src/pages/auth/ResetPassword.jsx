@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, MapPin, Plane } from 'lucide-react'
 
+import { useT } from '../../i18n/useT'
+import LanguageSwitch from '../../components/common/LanguageSwitch'
 import ErrorBanner from '../../components/common/ErrorBanner'
 import { getErrorMessage } from '../../services/api'
 import authService from '../../services/authService'
@@ -9,11 +11,11 @@ import {
   isPasswordValid,
   passwordRequirements,
   passwordStrength,
-  passwordStrengthLabel,
   validatePassword,
 } from '../../utils/passwordValidation'
 
 const ResetPassword = () => {
+  const { t } = useT()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [form, setForm] = useState({ newPassword: '', confirmPassword: '' })
@@ -34,11 +36,11 @@ const ResetPassword = () => {
     event.preventDefault()
 
     if (!isPasswordValid(validation)) {
-      setError('Password baru belum memenuhi semua syarat.')
+      setError(t('auth38'))
       return
     }
     if (!passwordMatches) {
-      setError('Konfirmasi password tidak sama.')
+      setError(t('auth39'))
       return
     }
 
@@ -48,7 +50,7 @@ const ResetPassword = () => {
       await authService.resetPassword({ token, new_password: form.newPassword })
       navigate('/login', { replace: true })
     } catch (err) {
-      setError(getErrorMessage(err, 'Gagal reset password'))
+      setError(getErrorMessage(err, t('auth40')))
     } finally {
       setSubmitting(false)
     }
@@ -60,14 +62,14 @@ const ResetPassword = () => {
         <div className="auth-hero-header">
           <Link to="/login" className="auth-brand-badge">
             <MapPin size={20} />
-            <span>Yourz Itinerary</span>
+            <span>{t('auth0')}</span>
           </Link>
+          <LanguageSwitch />
         </div>
 
         <div className="auth-hero-body">
-          <p className="auth-kicker">Password baru</p>
-          <h1>Lanjutkan perjalananmu.</h1>
-          <p>Buat password baru agar akunmu kembali aman digunakan.</p>
+          <h1>{t('auth26')}</h1>
+          <p>{t('auth27')}</p>
         </div>
 
         <div className="auth-route" aria-hidden="true">
@@ -91,24 +93,23 @@ const ResetPassword = () => {
         <form className="auth-card" onSubmit={handleSubmit}>
           <div className="auth-card-header">
             <div>
-              <p className="auth-kicker">Reset password</p>
-              <h2>Buat password baru</h2>
+              <h2>{t('auth28')}</h2>
             </div>
           </div>
 
           <ErrorBanner message={error} />
-          {!token && <ErrorBanner message="Token reset tidak ditemukan di URL." />}
+          {!token && <ErrorBanner message={t('auth29')} />}
 
           <div className="auth-fields">
             <label>
-              Password baru
+              {t('auth25')}
               <div className="password-field">
                 <input
                   autoComplete="new-password"
                   disabled={!token}
                   maxLength={64}
                   name="newPassword"
-                  placeholder="Minimal 8 karakter"
+                  placeholder={t('auth30')}
                   type={showPassword ? 'text' : 'password'}
                   value={form.newPassword}
                   onChange={handleChange}
@@ -119,7 +120,7 @@ const ResetPassword = () => {
                   className="password-toggle-btn"
                   disabled={!token}
                   onClick={() => setShowPassword((current) => !current)}
-                  title={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  aria-label={showPassword ? t('auth9') : t('auth10')} aria-pressed={showPassword}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -130,14 +131,14 @@ const ResetPassword = () => {
               <div className="password-validation-card">
                 <div className="password-meter-row">
                   <div className="password-meter">
-                    <span style={{ width: `${(strength / 5) * 100}%` }} />
+                    <span className={`password-strength-${strength}`} />
                   </div>
-                  <strong>{passwordStrengthLabel(strength)}</strong>
+                  <strong>{t(['', 'auth83', 'auth83', 'auth84', 'auth85', 'auth86'][strength])}</strong>
                 </div>
                 <div className="password-requirements">
-                  {passwordRequirements.map(([key, label]) => (
+                  {passwordRequirements.map(([key]) => (
                     <span className={validation[key] ? 'valid' : ''} key={key}>
-                      {label}
+                      {t({ minLength: 'auth78', hasLowercase: 'auth79', hasUppercase: 'auth80', hasNumber: 'auth81', hasSymbol: 'auth82' }[key])}
                     </span>
                   ))}
                 </div>
@@ -145,14 +146,14 @@ const ResetPassword = () => {
             )}
 
             <label>
-              Konfirmasi password
+              {t('auth31')}
               <div className="password-field">
                 <input
                   autoComplete="new-password"
                   disabled={!token}
                   maxLength={64}
                   name="confirmPassword"
-                  placeholder="Ulangi password baru"
+                  placeholder={t('auth32')}
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={form.confirmPassword}
                   onChange={handleChange}
@@ -163,7 +164,7 @@ const ResetPassword = () => {
                   className="password-toggle-btn"
                   disabled={!token}
                   onClick={() => setShowConfirmPassword((current) => !current)}
-                  title={showConfirmPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  aria-label={showConfirmPassword ? t('auth9') : t('auth10')} aria-pressed={showConfirmPassword}
                 >
                   {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -172,18 +173,18 @@ const ResetPassword = () => {
 
             {form.confirmPassword && (
               <div className={`password-match-note ${passwordMatches ? 'valid' : ''}`}>
-                {passwordMatches ? 'Password sama' : 'Password belum sama'}
+                {passwordMatches ? t('auth34') : t('auth35')}
               </div>
             )}
           </div>
 
           <button className="button-primary button-auth-submit" disabled={submitting || !token} type="submit">
-            {submitting ? 'Menyimpan...' : 'Simpan password'}
+            {submitting ? t('auth36') : t('auth37')}
           </button>
 
           <div className="auth-footer-prompt">
             <Link to="/login" className="auth-footer-link">
-              Kembali ke halaman masuk
+              {t('auth22')}
             </Link>
           </div>
         </form>

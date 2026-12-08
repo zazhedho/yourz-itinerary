@@ -1,5 +1,6 @@
 import { Cloud, CloudRain, CloudSun, Sun } from 'lucide-react'
 
+import { useT } from '../../i18n/useT'
 import { formatWeatherTime } from '../../utils/formatters'
 
 const icons = {
@@ -21,6 +22,7 @@ const icons = {
 }
 
 const ItemWeather = ({ weather, onOpen }) => {
+  const { t } = useT()
   if (!weather || weather.status !== 'available') return null
   const Icon = icons[weather.condition_code] || CloudSun
   const isHourly = weather.forecast_type === 'hourly'
@@ -28,18 +30,18 @@ const ItemWeather = ({ weather, onOpen }) => {
     ? `${Math.round(weather.temperature_c)}°C`
     : `${Math.round(weather.min_temperature_c)}–${Math.round(weather.max_temperature_c)}°C`
   const precipitation = isHourly
-    ? `Hujan ${weather.precipitation_probability}% pukul ${formatWeatherTime(weather.forecast_time, weather.time_zone)}`
-    : `Hujan ${weather.precipitation_probability}%`
+    ? `${t('rain')} ${weather.precipitation_probability}% ${t('at')} ${formatWeatherTime(weather.forecast_time, weather.time_zone)}`
+    : `${t('rain')} ${weather.precipitation_probability}%`
   return (
     <button
-      aria-label={`Lihat detail cuaca: ${weather.condition_description || 'prakiraan cuaca'}`}
+      aria-label={t('weatherDetails')}
       className={`item-weather ${isHourly ? 'item-weather-hourly' : ''}`}
       onClick={onOpen}
       type="button"
     >
       <span className="item-weather-condition">
         <Icon aria-hidden="true" size={16} />
-        <span>{weather.condition_description || 'Prakiraan cuaca'}</span>
+        <span>{t('weatherForecast')}</span>
       </span>
       <span className="item-weather-values">
         <strong>{temperature}</strong>

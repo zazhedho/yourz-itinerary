@@ -1,48 +1,45 @@
-import { CalendarDays, MapPin, UsersRound } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-
-import { formatDateRange } from '../../utils/formatters'
+import { Link } from 'react-router-dom'
+import { useT } from '../../i18n/useT'
 import { getDestinationPhoto } from '../../services/unsplashService'
+import { formatDateRange } from '../../utils/formatters'
+import { countdown, tripStatus } from '../../utils/tripSchedule'
 
-const TripCard = ({ trip, index = 0 }) => {
-  const [coverPhoto, setCoverPhoto] = useState(null)
+const photos = new Map()
+
+const TripCard = ({ trip, now }) => {
+  const { t, locale } = useT()
+  const [photo, setPhoto] = useState(null)
+  const destination = trip.destination?.trim() || ''
 
   useEffect(() => {
     let active = true
-    getDestinationPhoto(trip.destination, index).then((url) => {
-      if (active) setCoverPhoto(url)
-    })
-    return () => {
-      active = false
-    }
-  }, [trip.destination, index])
+    if (!destination) return () => { active = false }
+    const key = destination.toLowerCase()
+    if (!photos.has(key)) photos.set(key, getDestinationPhoto(destination).catch(() => null))
+    photos.get(key).then((url) => { if (active) setPhoto(url) }).catch(() => { if (active) setPhoto(null) })
+    return () => { active = false }
+  }, [destination])
+
+  const status = tripStatus(trip, now)
+  const days = countdown(trip.start_date, now)
+  const members = trip.members || []
+  const memberCount = trip.member_count || members.length || 1
 
   return (
-    <Link className="trip-card" state={{ index }} to={`/trips/${trip.id}`}>
-      {coverPhoto ? (
-        <img alt={trip.destination || trip.title} src={coverPhoto} />
-      ) : (
-        <div className="trip-card-placeholder" style={{ width: '100%', height: '140px', background: '#e2e8f0' }} />
-      )}
-      <div className="trip-card-body">
-        <div>
-          <h2>{trip.title}</h2>
-          <p>
-            <MapPin size={14} />
-            {trip.destination || 'Destinasi belum diatur'}
-          </p>
+    <Link className="trip-ticket" to={`/trips/${trip.id}`}>
+      <div className="trip-ticket-main">
+        <h2>{trip.title}</h2>
+        <p className="trip-ticket-date">{formatDateRange(trip.start_date, trip.end_date, locale)}</p>
+        <p className="trip-ticket-destination">{destination || t('destinationUnset')}</p>
+        <div className="trip-ticket-members">
+          <span className="trip-avatars" aria-hidden="true">{members.length ? members.slice(0, 3).map((member, index) => <span key={member.user_id || index}>{(member.user_name || member.user_email || '?').charAt(0).toUpperCase()}</span>) : <span>{memberCount}</span>}</span>
+          <span>{memberCount} {t(memberCount === 1 ? 'member' : 'members')}</span>
         </div>
-        <div className="trip-meta-grid">
-          <span>
-            <CalendarDays size={14} />
-            {formatDateRange(trip.start_date, trip.end_date)}
-          </span>
-          <span>
-            <UsersRound size={14} />
-            {trip.member_count || 1} member
-          </span>
-        </div>
+      </div>
+      <div className="trip-ticket-stub">
+        <span className="trip-ticket-status">{status === 'upcoming' && days !== null ? `${t('countdownPrefix')}-${days}` : t(status)}</span>
+        <div className="trip-ticket-image">{photo ? <img src={photo} alt="" loading="lazy" onError={() => setPhoto(null)} /> : <span aria-hidden="true">{(destination || trip.title || '?').charAt(0).toUpperCase()}</span>}</div>
       </div>
     </Link>
   )

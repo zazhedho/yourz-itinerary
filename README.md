@@ -1,262 +1,336 @@
-# Yourz Itinerary
+<div align="center">
 
-Backend service for shared trip itinerary management with:
-- Gin HTTP router
-- PostgreSQL via GORM
-- JWT authentication
-- permission-first RBAC
-- runtime application configurations from database
-- optional Redis-based session management and rate limiting
+# 🎫 Yourz Itinerary
 
-Owners, editors, and viewers can collaborate on trip plans with day-by-day itinerary items, member management by registered email, and coordinate-aware activity entries.
+**Plan trips together. Know what's next.**
 
-## Core Principles
+A shared trip planner: one source of truth for the whole group, usable at a desk to plan and on a phone while travelling.
 
-### Permission-First RBAC
+![Go](https://img.shields.io/badge/Go-Gin-00ADD8?logo=go&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-GORM-4169E1?logo=postgresql&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Languages](https://img.shields.io/badge/UI-Bahasa%20Indonesia%20%7C%20English-173b9b)
 
-RBAC in this starter kit is designed with these rules:
-- `permission` is the runtime source of truth for access control
-- `role` is a label and a grouping mechanism for permissions
-- `superadmin` is the only exception and bypasses permission checks
-- menu visibility is derived from permissions, not from manual menu assignment
+[Quick start](#-quick-start) · [Features](#-features) · [Architecture](#-architecture) · [API](#-api-reference) · [Configuration](#-configuration) · [Contributing](#-extend-the-backend)
 
-Practical implications:
-- endpoint access is checked by `PermissionMiddleware(resource, action)`
-- `/api/menus/me` is built from the permissions owned by the current user
-- if a role has at least one permission for a module resource, the menu for that module can appear automatically
-- parent menus are included automatically when a permitted child menu exists
+</div>
 
-### Runtime Configuration
+---
 
-Application configuration values can be stored in `app_configs` and changed without restarting the service.
+## ✨ Features
 
-Use this for values such as:
-- external URLs
-- feature toggles
-- integration settings
-- module-specific runtime configuration
+| | |
+|---|---|
+| 🗓️ **Trips, days, activities** | Day-by-day itineraries with times, places, coordinates and cost estimates. |
+| 👥 **Shared by role** | `owner`, `editor` and `viewer`, added by registered email. The UI hides what a role cannot do. |
+| 🎟️ **"Today" first** | The trip opens on the next activity, with a countdown per day and per trip. |
+| 🗺️ **Maps & weather** | Google Places search, map pins per day, and a forecast per activity. |
+| 🌐 **Bilingual** | Indonesian and English, switchable at any time. |
+| 🔐 **Permission-first RBAC** | Permissions, not role names, decide access. Menus are derived from permissions. |
+| ⚙️ **Runtime config** | Feature flags and integration settings live in the database and change without a restart. |
 
-Built-in auth feature flags:
-- `auth.public_registration_enabled`: enable or disable public self-registration endpoints
-- `auth.register_otp_enabled`: require OTP verification for public registration
-- `auth.password_reset_email_enabled`: send password reset tokens through the email sender instead of returning a development token in the API response
+<details>
+<summary><b>Who is it for?</b></summary>
 
-The starter kit now includes a typed helper on top of `app_configs`, so services do not need to parse raw strings manually for common cases such as:
-- `GetString`
-- `GetBool`
-- `GetInt`
-- `GetDuration`
-- `IsEnabled`
-- `DecodeJSON`
+Anyone planning a trip with other people, from friends and family to small tour groups. One person plans, others co-edit or just follow along. See [`PRODUCT.md`](PRODUCT.md) for users, principles and constraints.
 
-Behavior:
-- if a config key does not exist, the helper returns the provided fallback
-- if a config exists but `is_active = false`, the helper also returns the fallback
-- parsing errors are returned only when an active config exists but contains an invalid value
+</details>
 
-For feature flags, `is_active` controls whether the stored config overrides the code fallback. The actual on/off value is stored in `value`.
+## 🚀 Quick start
 
-Public registration example:
-- missing config: allowed, because code fallback is `true`
-- `is_active = false`: allowed, because the config is ignored and fallback `true` is used
-- `is_active = true`, `value = true`: allowed
-- `is_active = true`, `value = false`: disabled
+> **You need:** Go, Node.js 20.19+ (or 22.12+), PostgreSQL. Redis is optional.
 
-Default auth config rows are seeded by the existing app config migration:
-- `auth.public_registration_enabled`: active, value `true`
-- `auth.register_otp_enabled`: active, value `false`
-- `auth.password_reset_email_enabled`: active, value `false`
+```bash
+# 1. Backend
+cp .env.example .env          # then set DB_* and a JWT_KEY of 32+ characters
+go run .                      # migrates the schema, then serves http://localhost:8080
 
-## Current Modules
+# 2. Frontend (new terminal)
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173
+```
 
-System modules currently included:
-- Authentication and user profile
-- Users
-- Roles
-- Permissions
-- Menus
-- Configurations
-- Locations
-- Sessions when Redis is enabled
+Health check: `GET /healthcheck`
 
-Itinerary modules (split by feature boundary):
-- Trips (create/list/detail/update/delete)
-- Trip Members (add/update-role/remove/leave)
-- Itinerary Days (create/update/delete)
-- Itinerary Items (create/update/delete/reorder with coordinate support)
+<details>
+<summary><b>Useful commands</b></summary>
 
-Each itinerary feature owns its own domain, repository, service, handler, and route registration. Shared access helpers (role constants and guard functions) live in `internal/services/shared`.
+| Command | What it does |
+|---|---|
+| `go run .` | Run migrations (default `-migrate=true`, or `RUN_MIGRATION`), then start the API. |
+| `go run . -migrate=false` | Start without migrating. |
+| `make run` | Start the API. |
+| `make lint` / `make lint-install` | Run (or install) `golangci-lint`. |
+| `make hook-install` | Run lint automatically on commit and push. |
+| `npm run dev` / `build` / `preview` | Frontend dev server, production build, preview (in `frontend/`). |
+| `npm run lint` / `npm test` | Frontend lint and tests (Vitest). |
 
-## Project Structure
+</details>
 
-Main backend layout:
+## 🧭 Architecture
+
+```mermaid
+flowchart LR
+    U([Browser / phone]) -->|React SPA| F[frontend]
+    F -->|REST + JWT| A[Gin API]
+    A --> M{{Permission middleware}}
+    M --> H[Handlers] --> S[Services] --> R[Repositories] --> D[(PostgreSQL)]
+    S -.optional.-> C[(Redis: sessions, rate limit, permission cache)]
+    S -.sync only.-> L[Location Service]
+    F -.-> G[Google Maps / Places / Weather]
+    F -.-> P[Unsplash photos]
+```
+
+Every module follows the same path: `route → handler → service → repository → database`.
+
+### Data model
+
+```mermaid
+erDiagram
+    TRIP ||--o{ TRIP_MEMBER : has
+    TRIP ||--o{ ITINERARY_DAY : contains
+    ITINERARY_DAY ||--o{ ITINERARY_ITEM : contains
+    USER ||--o{ TRIP_MEMBER : is
+
+    TRIP { string title string destination date start_date date end_date string currency_code }
+    TRIP_MEMBER { string role }
+    ITINERARY_DAY { int day_number date date string title }
+    ITINERARY_ITEM { string title string location_name time start_time time end_time number cost_estimate float latitude float longitude }
+```
+
+### Who can do what
+
+| Action | owner | editor | viewer |
+|---|:-:|:-:|:-:|
+| View trip, days, activities | ✅ | ✅ | ✅ |
+| Edit trip, days, activities, reorder | ✅ | ✅ | ❌ |
+| Add, remove members and change roles | ✅ | ❌ | ❌ |
+| Delete trip | ✅ | ❌ | ❌ |
+| Leave trip | ❌ | ✅ | ✅ |
+
+### Project structure
 
 ```text
-starter-kit/
+yourz-itinerary/
+├── cmd/module-seed/        # SQL generator for menu + permission seeds
+├── frontend/               # React + Vite app (see frontend/README.md)
 ├── infrastructure/
 ├── internal/
-│   ├── domain/
-│   ├── dto/
-│   ├── handlers/http/
-│   ├── interfaces/
-│   ├── repositories/
-│   ├── router/
-│   └── services/
+│   ├── domain/  dto/  interfaces/
+│   ├── handlers/http/  router/
+│   ├── repositories/       # generic CRUD + module-specific queries
+│   └── services/           # includes services/shared (role guards)
 ├── middlewares/
 ├── migrations/
-├── pkg/
-├── utils/
+├── pkg/  utils/
 └── main.go
 ```
 
-Pattern for each module:
+Each itinerary feature (trips, members, days, items) owns its own domain, repository, service, handler and routes. Shared access helpers (role constants and guards) live in `internal/services/shared`.
 
-```text
-route -> handler -> service -> repository -> database
+## 🔐 Core principles
+
+### Permission-first RBAC
+
+- `permission` is the runtime source of truth for access control.
+- `role` is a label that groups permissions.
+- `superadmin` is the only exception and bypasses permission checks.
+- Menu visibility is derived from permissions, never assigned by hand.
+
+```mermaid
+flowchart LR
+    Role -->|groups| Permission
+    User -->|has| Role
+    Permission -->|resource + action| Check{{PermissionMiddleware}}
+    Permission -->|any permission on a module| Menu[Menu appears]
+    Menu -->|child permitted| Parent[Parent menu appears]
 ```
 
-Repository layer convention:
-- use the generic repository in `internal/repositories/generic` for common CRUD and list query behavior
-- keep module repository files focused on custom query cases only, such as joins, aggregates, or transactional assignment logic
+- Endpoints are checked with `PermissionMiddleware(resource, action)`.
+- `/api/menus/me` is built from the current user's permissions.
+- If a role holds at least one permission for a module, that module's menu can appear automatically; parent menus are included when a permitted child exists.
 
-## Environment
+<details>
+<summary><b>Role management flow and menu notes</b></summary>
 
-Copy `.env.example` to `.env` and adjust the values as needed.
+1. Create a role.
+2. Assign permissions to the role.
+3. Do **not** assign menus manually; visibility follows permissions.
 
-Minimum required variables:
-- `APP_NAME`
-- `APP_ENV`
-- `PORT`
-- `DATABASE_URL`, or these database parts when `DATABASE_URL` is empty:
-  - `DB_HOST`
-  - `DB_PORT`
-  - `DB_USERNAME`
-  - `DB_NAME`
-  - `DB_PASS`
-  - `DB_SSLMODE`
-- `JWT_KEY` (minimum 32 characters; use a random secret for production)
-- `JWT_EXP`
-- `PATH_MIGRATE`
+Menus are code-defined, but some presentation fields can be changed at runtime. Do not create or delete menus through the admin API; structural changes go through code and a migration. This prevents drift between what a user can see and what they can access.
 
-Optional but recommended:
-- Redis settings for sessions and rate limiting. These stay optional; when any Redis env is set, `REDIS_URL`, `REDIS_PORT`, and `REDIS_DB` format is validated.
-- Permission cache settings such as `PERMISSION_CACHE_TTL` or `PERMISSION_CACHE_TTL_SECONDS` (default `5m`). These only apply when Redis is available; otherwise permission checks read from the database. Cache entries are invalidated after role-permission, permission, user-role, and user-delete mutations; TTL remains the fallback when Redis invalidation fails.
-- Location Service settings: `LOCATION_SERVICE_BASE_URL` (default `https://location-service-y7si.onrender.com`) and `LOCATION_SERVICE_TIMEOUT_SECONDS` (default `20`). Location sync imports from this shared service.
-- storage settings for file upload use cases. These stay optional; when storage connection env is set, provider and required storage credentials are validated.
-- `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_IDS` for Google login
-- SMTP settings for register OTP and password reset email flows. These stay optional; when SMTP connection env is set, `SMTP_HOST`, `SMTP_PASS`, `SMTP_FROM`, and `SMTP_PORT` format are validated.
+</details>
 
-## Run Locally
+### Runtime configuration
 
-Install dependencies and prepare `.env`, then:
+Values in `app_configs` change without a restart: external URLs, feature toggles, integration and module settings.
 
-```bash
-go run . -migrate
+| Flag | Meaning | Seeded |
+|---|---|---|
+| `auth.public_registration_enabled` | Allow public self-registration | active, `true` |
+| `auth.register_otp_enabled` | Require OTP for public registration | active, `false` |
+| `auth.password_reset_email_enabled` | Email reset tokens instead of returning a development token | active, `false` |
+
+Typed helpers sit on top of `app_configs`: `GetString`, `GetBool`, `GetInt`, `GetDuration`, `IsEnabled`, `DecodeJSON`.
+
+<details>
+<summary><b>How a flag resolves (public registration example)</b></summary>
+
+| Stored config | Result |
+|---|---|
+| missing | allowed (code fallback is `true`) |
+| `is_active = false` | allowed (config ignored, fallback used) |
+| `is_active = true`, `value = true` | allowed |
+| `is_active = true`, `value = false` | **disabled** |
+
+A missing or inactive key returns the fallback. A parse error is returned only when an active config holds an invalid value. For flags, `is_active` decides whether the stored value overrides the code fallback; the on/off value itself is in `value`.
+
+</details>
+
+## 🧩 Modules
+
+**System:** Authentication and profile · Users · Roles · Permissions · Menus · Configurations · Locations · Sessions (when Redis is enabled)
+
+**Itinerary:** Trips (create, list, detail, update, delete) · Trip Members (add, update role, remove, leave) · Itinerary Days (create, update, delete) · Itinerary Items (create, update, delete, reorder, coordinates)
+
+## 📡 API reference
+
+All itinerary endpoints require a JWT. Click a group to expand it.
+
+<details open>
+<summary><b>Itinerary</b></summary>
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| `POST` | `/api/trips` | any user | Create trip (creator becomes owner) |
+| `GET` | `/api/trips` | member | List trips you belong to |
+| `GET` | `/api/trips/:id` | member | Trip detail with members, days and items |
+| `PUT` | `/api/trips/:id` | owner, editor | Update trip metadata |
+| `DELETE` | `/api/trips/:id` | owner | Soft-delete trip |
+| `POST` | `/api/trips/:id/members` | owner | Add member by registered email |
+| `PUT` | `/api/trips/:id/members/:member_id` | owner | Change member role |
+| `DELETE` | `/api/trips/:id/members/:member_id` | owner | Remove member |
+| `DELETE` | `/api/trips/:id/leave` | non-owner | Leave trip |
+| `POST` | `/api/trips/:id/days` | owner, editor | Create day |
+| `PUT` | `/api/itinerary-days/:id` | owner, editor | Update day |
+| `DELETE` | `/api/itinerary-days/:id` | owner, editor | Soft-delete day |
+| `POST` | `/api/itinerary-days/:id/items` | owner, editor | Create activity |
+| `PUT` | `/api/itinerary-items/:id` | owner, editor | Update activity |
+| `DELETE` | `/api/itinerary-items/:id` | owner, editor | Soft-delete activity |
+| `PUT` | `/api/itinerary-days/:id/items/reorder` | owner, editor | Reorder activities |
+
+</details>
+
+<details>
+<summary><b>Authentication and users</b></summary>
+
+`POST /api/user/register` · `POST /api/user/register/otp/send` · `POST /api/user/login` · `POST /api/user/google/login` · `POST /api/user/refresh-token` · `POST /api/user/forgot-password` · `POST /api/user/reset-password` · `POST /api/user/logout` · `GET /api/user` · `GET /api/users`
+
+Session routes exist only when Redis is available: `GET /api/user/sessions` · `DELETE /api/user/session/:session_id` · `POST /api/user/sessions/revoke-others`
+
+</details>
+
+<details>
+<summary><b>Roles, permissions, menus, configs, audits</b></summary>
+
+- **Roles:** `GET /api/roles` · `POST /api/role` · `GET|PUT|DELETE /api/role/:id` · `POST /api/role/:id/permissions`
+- **Permissions:** `GET /api/permissions` · `GET /api/permissions/me` · `POST /api/permission` · `GET|PUT|DELETE /api/permission/:id`
+- **Menus:** `GET /api/menus/active` · `GET /api/menus/me` · `GET /api/menus` · `GET|PUT /api/menu/:id`
+- **Configs:** `GET /api/configs` · `GET|PUT /api/config/:id`
+- **Audits:** `GET /api/audits` · `GET /api/audit/:id`
+
+</details>
+
+<details>
+<summary><b>Locations</b></summary>
+
+`GET /api/location/province` · `GET /api/location/city?province_code=11` · `GET /api/location/district?city_code=1101` · `GET /api/location/village?district_code=110101` · `POST /api/location/sync` · `GET /api/location/sync/:id`
+
+- PostgreSQL is the source of truth; Redis is only a runtime cache.
+- The shared Location Service is used only to sync/import into the database.
+- Sync runs asynchronously: start it with `POST /api/location/sync`, then poll `GET /api/location/sync/:id`.
+- Use scoped sync for regular updates; `level=all` is for the initial bootstrap (full hierarchical import).
+
+</details>
+
+A ready-made Postman collection is in [`postman/`](postman/starter-kit.postman_collection.json).
+
+## ⚙️ Configuration
+
+Copy `.env.example` to `.env`.
+
+<details open>
+<summary><b>Required</b></summary>
+
+| Variable | Notes |
+|---|---|
+| `APP_NAME`, `APP_ENV`, `PORT` | Application basics |
+| `DATABASE_URL` | Or, when empty: `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_NAME`, `DB_PASS`, `DB_SSLMODE` |
+| `JWT_KEY` | 32+ characters; use a random secret in production |
+| `JWT_EXP` | Token lifetime |
+| `PATH_MIGRATE` | Migration path |
+
+</details>
+
+<details>
+<summary><b>Optional but recommended</b></summary>
+
+- **Redis** for sessions and rate limiting. When any Redis env is set, the `REDIS_URL`, `REDIS_PORT` and `REDIS_DB` formats are validated.
+- **Permission cache:** `PERMISSION_CACHE_TTL` or `PERMISSION_CACHE_TTL_SECONDS` (default `5m`). Applies only with Redis; otherwise permissions are read from the database. Entries are invalidated after role-permission, permission, user-role and user-delete mutations; the TTL is the fallback if invalidation fails.
+- **Location Service:** `LOCATION_SERVICE_BASE_URL` (default `https://location-service-y7si.onrender.com`) and `LOCATION_SERVICE_TIMEOUT_SECONDS` (default `20`).
+- **Storage** for file uploads. When storage env is set, the provider and credentials are validated.
+- **Google login:** `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_IDS`.
+- **SMTP** for register OTP and password reset email. When SMTP env is set, `SMTP_HOST`, `SMTP_PASS`, `SMTP_FROM` and `SMTP_PORT` formats are validated.
+
+</details>
+
+Frontend configuration (`VITE_API_URL`, Google keys) is documented in [`frontend/README.md`](frontend/README.md).
+
+## 🖥️ Frontend
+
+React 19 + Vite, bilingual (ID/EN), designed around a *travel ticket* idea: each day is a ticket with a stub that carries its date and countdown, and a "Today" strip answers *what's next?* first.
+
+- Product truth: [`PRODUCT.md`](PRODUCT.md) · Design system: [`DESIGN.md`](DESIGN.md)
+- Language switch in the shell; default follows the browser, saved on the device.
+- Mobile-first with a bottom nav; from 992px a left rail with timeline and map side by side.
+- Accessibility target: WCAG AA (4.5:1 text, 44px touch targets, visible focus, reduced motion).
+
+## 🛠️ Extend the backend
+
+<details>
+<summary><b>Add a new module (permission-first)</b></summary>
+
+**1. Backend layers**
+
+Create `internal/domain/<module>`, `internal/dto`, `internal/interfaces/<module>`, `internal/repositories/<module>`, `internal/services/<module>`, `internal/handlers/http/<module>`, and register routes in `internal/router/router.go`.
+
+- Reuse `internal/repositories/generic.GenericRepository[T]` for `Store`, `GetByID`, `GetAll`, `Update`, `Delete`.
+- Embed `interfacegeneric.GenericRepository[T]` in the module repository interface.
+- Configure searchable columns, allowed filters and sortable columns with `repositorygeneric.QueryOptions`.
+- Add custom repository methods only for business-specific queries (joins, aggregates, transactions).
+
+**2. Migration**
+
+Create the business table(s), one `menu_items` row, and the `permissions` rows for the **same resource name** (menu `projects` ↔ permission resource `projects`). That match is what lets menus derive from permissions. Add default `role_permissions` if needed.
+
+**3. Protect routes**
+
+```go
+mdw.PermissionMiddleware("projects", "list")
+mdw.PermissionMiddleware("projects", "view")
+mdw.PermissionMiddleware("projects", "create")
+mdw.PermissionMiddleware("projects", "update")
+mdw.PermissionMiddleware("projects", "delete")
 ```
 
-Or run migration and server separately:
+Avoid role-name checks for module access, except the explicit `superadmin` case.
 
-```bash
-go run . -migrate
-go run .
-```
+</details>
 
-Default health check:
-
-```text
-GET /healthcheck
-```
-
-## Main Routes
-
-The current route set includes:
-
-- `POST /api/user/register`
-- `POST /api/user/register/otp/send`
-- `POST /api/user/login`
-- `POST /api/user/google/login`
-- `POST /api/user/refresh-token`
-- `POST /api/user/forgot-password`
-- `POST /api/user/reset-password`
-- `POST /api/user/logout`
-- `GET /api/user`
-- `GET /api/users`
-
-- `GET /api/roles`
-- `POST /api/role`
-- `GET /api/role/:id`
-- `PUT /api/role/:id`
-- `DELETE /api/role/:id`
-- `POST /api/role/:id/permissions`
-
-- `GET /api/permissions`
-- `GET /api/permissions/me`
-- `POST /api/permission`
-- `GET /api/permission/:id`
-- `PUT /api/permission/:id`
-- `DELETE /api/permission/:id`
-
-- `GET /api/menus/active`
-- `GET /api/menus/me`
-- `GET /api/menus`
-- `GET /api/menu/:id`
-- `PUT /api/menu/:id`
-
-- `GET /api/configs`
-- `GET /api/config/:id`
-- `PUT /api/config/:id`
-
-- `GET /api/location/province`
-- `GET /api/location/city?province_code=11`
-- `GET /api/location/district?city_code=1101`
-- `GET /api/location/village?district_code=110101`
-- `POST /api/location/sync`
-- `GET /api/location/sync/:id`
-
-- `GET /api/audits`
-- `GET /api/audit/:id`
-
-Additional session routes are registered only when Redis is available:
-- `GET /api/user/sessions`
-- `DELETE /api/user/session/:session_id`
-- `POST /api/user/sessions/revoke-others`
-
-### Itinerary Routes
-
-All itinerary endpoints require JWT authentication. Access is controlled by trip membership roles (owner, editor, viewer).
-
-- `POST /api/trips` — Create trip (creator becomes owner)
-- `GET /api/trips` — List trips where current user is a member
-- `GET /api/trips/:id` — Get trip detail with members, days, and items
-- `PUT /api/trips/:id` — Update trip metadata (owner or editor)
-- `DELETE /api/trips/:id` — Soft-delete trip (owner only)
-
-- `POST /api/trips/:id/members` — Add member by registered email (owner only)
-- `PUT /api/trips/:id/members/:member_id` — Change member role (owner only)
-- `DELETE /api/trips/:id/members/:member_id` — Remove member (owner only)
-- `DELETE /api/trips/:id/leave` — Leave trip (non-owner members)
-
-- `POST /api/trips/:id/days` — Create itinerary day (owner or editor)
-- `PUT /api/itinerary-days/:id` — Update day (owner or editor)
-- `DELETE /api/itinerary-days/:id` — Soft-delete day (owner or editor)
-
-- `POST /api/itinerary-days/:id/items` — Create activity item (owner or editor)
-- `PUT /api/itinerary-items/:id` — Update activity item (owner or editor)
-- `DELETE /api/itinerary-items/:id` — Soft-delete activity item (owner or editor)
-- `PUT /api/itinerary-days/:id/items/reorder` — Reorder items (owner or editor)
-
-Trip member roles: `owner`, `editor`, `viewer`.
-
-Location architecture:
-- PostgreSQL is the source of truth for provinces, cities, districts, and villages
-- Redis is used only as runtime cache
-- shared Location Service is used only for sync/import to the database
-- location sync runs asynchronously; start the job with `POST /api/location/sync` and poll its status via `GET /api/location/sync/:id`
-- use scoped sync for regular updates; `level=all` is intended for initial bootstrap because it performs a full hierarchical import
-
-## Module Seed Helper
-
-To avoid writing menu and permission seed SQL manually for every new module, the starter kit includes a helper command:
+<details>
+<summary><b>Generate menu and permission seed SQL</b></summary>
 
 ```bash
 go run ./cmd/module-seed \
@@ -267,97 +341,28 @@ go run ./cmd/module-seed \
   --order-index 905
 ```
 
-The command prints SQL for:
-- one `menu_items` row
-- matching `permissions` rows for the same resource
-- optional default `role_permissions` grants
+Prints SQL for one `menu_items` row, the matching `permissions` rows, and optional default `role_permissions`. This prevents mismatches such as `menu_items.name = projects` vs `permissions.resource = project`.
 
-This helps prevent mismatch bugs such as:
-- `menu_items.name = projects`
-- `permissions.resource = project`
+Optional flags: `--parent-name education` · `--resource reports` · `--actions list,view,export` · `--grant-roles admin,superadmin`. With `--parent-name`, a `parent_id` subquery is generated so nested menus stay declarative.
 
-Optional flags:
-- `--parent-name education`
-- `--resource reports`
-- `--actions list,view,export`
-- `--grant-roles admin,superadmin`
+</details>
 
-For nested menus, `--parent-name` generates a `parent_id` subquery so the migration stays declarative and consistent.
+> **Notes**
+> - `role_menus` still exists in the base schema for compatibility; runtime access control does not use it.
+> - For new modules, prefer the permission-based design from the start.
+> - Reuse the generic repository for common CRUD and list queries; keep module repositories for custom queries only.
 
-## How To Add A New Module
+---
 
-When adding a new module, keep it aligned with the permission-first design.
+<details>
+<summary><b>🇮🇩 Ringkasan Bahasa Indonesia</b></summary>
 
-### 1. Add the backend layers
+**Yourz Itinerary** adalah perencana perjalanan bersama. Satu orang menyusun rencana, anggota lain ikut mengedit atau sekadar mengikuti.
 
-Create these parts:
-- `internal/domain/<module>`
-- `internal/dto`
-- `internal/interfaces/<module>`
-- `internal/repositories/<module>`
-- `internal/services/<module>`
-- `internal/handlers/http/<module>`
-- route registration in `internal/router/router.go`
+- **Jalankan:** salin `.env.example` ke `.env`, jalankan `go run .` (migrasi otomatis lalu server menyala), kemudian `cd frontend && npm install && npm run dev`.
+- **Peran:** `owner` (semua), `editor` (ubah trip, hari, aktivitas), `viewer` (hanya lihat).
+- **Akses berbasis izin:** izin (permission) menentukan akses, bukan nama peran. Menu muncul otomatis dari izin.
+- **Konfigurasi runtime:** flag seperti registrasi publik dan OTP disimpan di database dan bisa diubah tanpa restart.
+- **Tampilan:** dwibahasa (Indonesia/Inggris), dengan strip "Hari ini" yang menampilkan aktivitas berikutnya.
 
-For repository implementation:
-- reuse `internal/repositories/generic.GenericRepository[T]` for `Store`, `GetByID`, `GetAll`, `Update`, and `Delete`
-- embed `interfacegeneric.GenericRepository[T]` in module repository interfaces for the common contract
-- configure searchable columns, allowed filters, and sortable columns through `repositorygeneric.QueryOptions`
-- add custom methods in the module repo only when the query is business-specific
-
-### 2. Add migration
-
-For a new business module, create:
-- the business table(s)
-- one `menu_items` row for the module
-- the required `permissions` rows for the same resource name
-- optional default `role_permissions` seed if needed
-
-Important:
-- use the same resource name across menu and permissions
-- example:
-  - menu name: `projects`
-  - permission resource: `projects`
-
-This is what allows menus to be derived automatically from permissions.
-
-Tip:
-- use `go run ./cmd/module-seed ...` to generate the menu and permission seed block before pasting it into the migration
-
-### 3. Protect routes with permissions
-
-Use:
-
-```go
-mdw.PermissionMiddleware("projects", "list")
-mdw.PermissionMiddleware("projects", "view")
-mdw.PermissionMiddleware("projects", "create")
-mdw.PermissionMiddleware("projects", "update")
-mdw.PermissionMiddleware("projects", "delete")
-```
-
-Avoid using role-name checks for module access unless the case is explicitly special like `superadmin`.
-
-## Role Management Flow
-
-Recommended admin flow:
-
-1. Create a role.
-2. Assign permissions to the role.
-3. Do not assign menus manually.
-4. Let menu visibility be derived from permissions automatically.
-
-Menu management note:
-- `menus` is code-defined, but selected presentation fields may still be updated at runtime
-- do not create or delete menus through admin API
-- structural changes such as adding new menus should still go through code and migration
-
-This prevents drift between:
-- what a user can see
-- what a user can actually access
-
-## Notes
-
-- `role_menus` still exists in the base schema for compatibility, but runtime access control does not depend on it.
-- For new modules, prefer permission-based design from the start.
-- If you introduce nested menus, parent menu visibility will be resolved automatically when the child menu is permitted.
+</details>

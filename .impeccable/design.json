@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T10:00:00Z",
+  "title": "Design System: Yourz Itinerary",
+  "extensions": {
+    "colorMeta": {
+      "field-ultramarine": {
+        "role": "primary",
+        "displayName": "Ultramarine Field",
+        "canonical": "#173b9b",
+        "tonalRamp": [
+          "#0a1a4a",
+          "#102a73",
+          "#173b9b",
+          "#294da9",
+          "#5a7cd0",
+          "#8fa8e3",
+          "#cbd9ff",
+          "#eaf0ff"
+        ]
+      },
+      "stamp-amber": {
+        "role": "secondary",
+        "displayName": "Stamp Amber",
+        "canonical": "#f5bd45",
+        "tonalRamp": [
+          "#4a3305",
+          "#7a5509",
+          "#b07f12",
+          "#d9a22f",
+          "#f5bd45",
+          "#f8cf74",
+          "#fbe2a8",
+          "#fef4dc"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Thermal Paper",
+        "canonical": "#f8faff",
+        "tonalRamp": [
+          "#17233e",
+          "#303d55",
+          "#536078",
+          "#8a95a9",
+          "#ccd4e2",
+          "#eef2f8",
+          "#f8faff",
+          "#ffffff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#17233e",
+        "tonalRamp": [
+          "#0a111f",
+          "#17233e",
+          "#303d55",
+          "#536078",
+          "#7d8aa3",
+          "#ccd4e2",
+          "#eef2f8",
+          "#f8faff"
+        ]
+      },
+      "danger": {
+        "role": "danger",
+        "displayName": "Danger Red",
+        "canonical": "#a51e32",
+        "tonalRamp": [
+          "#3d0a13",
+          "#6d1322",
+          "#a51e32",
+          "#c24558",
+          "#d9788a",
+          "#e8a6b2",
+          "#f4d2d8",
+          "#fbeef0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Trip title in detail header and auth hero."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Auth card and page headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Day ticket heading."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Forms and descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, buttons, nav."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Times, dates, counts, stubs, status."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 4px 12px rgba(23, 35, 62, 0.1)",
+        "purpose": "Form cards, menus, suggestion lists."
+      },
+      {
+        "name": "modal",
+        "value": "0 24px 48px rgba(0, 0, 0, 0.2)",
+        "purpose": "Dialogs and sheets."
+      },
+      {
+        "name": "primary-button",
+        "value": "0 4px 14px rgba(23, 59, 155, 0.2)",
+        "purpose": "Soft blue lift under primary buttons."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default for hover, press and modal transitions."
+      },
+      {
+        "name": "press",
+        "value": "transform: scale(0.96) on :active, 0.25s",
+        "purpose": "Button press feedback."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.01ms",
+        "purpose": "prefers-reduced-motion override."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "360px"
+      },
+      {
+        "name": "phone",
+        "value": "480px"
+      },
+      {
+        "name": "map-stack (container)",
+        "value": "560px"
+      },
+      {
+        "name": "map-stack (viewport fallback)",
+        "value": "720px"
+      },
+      {
+        "name": "tablet",
+        "value": "744px"
+      },
+      {
+        "name": "desktop",
+        "value": "992px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action; ultramarine pill.",
+      "html": "<button class=\"ds-btn-primary\">Add activity</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border:0;border-radius:26px;background:#173b9b;color:#f8faff;font:700 15px Barlow,sans-serif;letter-spacing:.2px;box-shadow:0 4px 14px rgba(23,59,155,.2);cursor:pointer;transition:transform .25s cubic-bezier(.16,1,.3,1),background-color .25s}.ds-btn-primary:active{transform:scale(.96)}.ds-btn-primary:focus-visible{outline:2px solid #173b9b;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting action on paper.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border:1px solid #ccd4e2;border-radius:26px;background:#f8faff;color:#17233e;font:700 15px Barlow,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.04);cursor:pointer}.ds-btn-secondary:active{transform:scale(.96)}.ds-btn-secondary:focus-visible{outline:2px solid #173b9b;outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard field on pale ground.",
+      "html": "<input class=\"ds-input\" placeholder=\"Place\" />",
+      "css": ".ds-input{width:100%;min-height:52px;padding:12px;border:1px solid #ccd4e2;border-radius:8px;background:#eef2f8;color:#17233e;font:400 15px Barlow,sans-serif}.ds-input::placeholder{color:#536078}.ds-input:focus{border-color:#17233e;box-shadow:0 0 0 1px #17233e;outline:0}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "button-secondary",
+      "description": "Pill filter; selected fills ultramarine.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Ongoing <span>1</span></button>",
+      "css": ".ds-chip{min-height:44px;padding:8px 14px;border:1px solid #ccd4e2;border-radius:999px;background:#f8faff;color:#17233e;font:600 15px Barlow,sans-serif}.ds-chip span{margin-left:4px;font-family:'Roboto Mono',monospace}.ds-chip[aria-pressed='true']{background:#173b9b;border-color:#173b9b;color:#fff}.ds-chip:focus-visible{outline:2px solid #173b9b;outline-offset:2px}"
+    },
+    {
+      "name": "Day Ticket",
+      "kind": "card",
+      "refersTo": "day-ticket",
+      "description": "Itinerary day: full hairline border, dashed stub carrying countdown, date and count; today stub is amber.",
+      "html": "<div class=\"ds-ticket\"><div class=\"ds-ticket-head\"><strong>Day 2</strong><span>Kyoto</span></div><div class=\"ds-ticket-stub\"><strong>D-3</strong><span>12 Mar</span><span>4 items</span></div></div><div class=\"ds-ticket ds-today-ticket\" style=\"margin-top:8px\"><div class=\"ds-ticket-head\"><strong>Day 1</strong><span>Osaka</span></div><div class=\"ds-ticket-stub\"><strong>Today</strong><span>9 Mar</span><span>3 items</span></div></div>",
+      "css": ".ds-ticket{display:grid;grid-template-columns:minmax(0,1fr) 116px;min-height:96px;background:#f8faff;border:1px solid #ccd4e2;color:#17233e}.ds-ticket-head{display:grid;align-content:center;gap:.3rem;padding:1rem}.ds-ticket-head strong{font:700 1.35rem 'Barlow Condensed',sans-serif}.ds-ticket-stub{display:grid;align-content:center;gap:.25rem;padding:.75rem;border-left:1px dashed #536078;font:.75rem 'Roboto Mono',monospace;font-variant-numeric:tabular-nums}.ds-ticket-stub strong{font-size:1.15rem;line-height:1.1}.ds-today-ticket .ds-ticket-stub{background:#f5bd45;color:#17233e}"
+    },
+    {
+      "name": "Today Strip",
+      "kind": "custom",
+      "refersTo": "today-label",
+      "description": "Next activity band with amber edge and label.",
+      "html": "<div class=\"ds-today\"><span class=\"ds-today-label\">Today</span><div><time>09:30</time><span>Fushimi Inari</span></div></div>",
+      "css": ".ds-today{display:flex;gap:1rem;align-items:flex-start;padding:1rem 1.25rem;border-left:6px solid #f5bd45;background:#f8faff;color:#17233e}.ds-today-label{padding:.3rem .55rem;background:#f5bd45;color:#17233e;font-weight:700}.ds-today time{display:block;font-family:'Roboto Mono',monospace;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Bottom Nav Link",
+      "kind": "nav",
+      "refersTo": "shell-nav-link-active",
+      "description": "Field bar; active link inverts to white.",
+      "html": "<nav class=\"ds-nav\"><a>Trips</a><a class=\"active\">New</a></nav>",
+      "css": ".ds-nav{display:flex;padding:6px 8px;background:#173b9b}.ds-nav a{flex:1;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:8px;color:#fff;font:600 .75rem Barlow,sans-serif}.ds-nav a:hover{background:#294da9}.ds-nav a.active{background:#fff;color:#173b9b}.ds-nav a:focus-visible{outline:2px solid #fff;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Trip Ticket",
+    "overview": "A trip is a set of tickets. Chrome (the bottom nav on phones, the left rail at 992px and up, the trip header, the auth hero) is a committed ultramarine field. The work surface is cool thermal-white paper (#f8faff) sitting on a pale blue-grey ground. Each itinerary day and each trip in the list is a ticket with a dashed tear-off stub on the right that carries real data in monospace; a day ticket's state (countdown, amber for today) lives on the stub, not on a border stripe. Amber (#f5bd45) marks \"now\" and appears only as a field, never as text on white.",
+    "keyCharacteristics": [
+      "Ultramarine field owns navigation and headers; paper owns content.",
+      "Day tickets: full 1px hairline border, no accent stripe; state lives on the stub (dashed 1px divider in muted, mono countdown, date and count; amber fill for today, pale ground for past).",
+      "Condensed grotesk (Barlow Condensed) for headings, Barlow for UI, Roboto Mono tabular for times, counts, dates, status.",
+      "44px minimum touch targets everywhere; 2px ultramarine focus ring with 2px offset (white on field).",
+      "Reduced motion collapses all animation and transition to near-zero."
+    ],
+    "rules": [
+      {
+        "name": "The Amber Is A Field Rule",
+        "body": "Amber is a fill or an edge with ink on it, never text on paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Is Reserved Rule",
+        "body": "Danger red means destructive or error. It does not decorate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono For Data Rule",
+        "body": "Times, dates, counts and countdowns are monospace tabular; prose never is.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Before Shadow Rule",
+        "body": "Separate with a 1px hairline first; reach for a shadow only for floating layers (menus, dialogs, sheets).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep chrome in ultramarine (#173b9b) and content on paper (#f8faff) with hairline (#ccd4e2) borders.",
+      "Do set times, dates and counts in Roboto Mono tabular.",
+      "Do use amber only as a fill or edge with ink text, and only for \"now\" (Today strip, Today label, today's ticket stub).",
+      "Do put a day's state on its stub (countdown, amber or pale fill), keeping the ticket border a plain hairline.",
+      "Do give every control a 44px minimum target and keep the 2px focus ring (white on field).",
+      "Do use `cubic-bezier(0.16, 1, 0.3, 1)` for transitions and honor `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "Don't use red for anything but destructive and error states.",
+      "Don't put amber text on white or paper.",
+      "Don't turn buttons, tabs or inputs into ticket shapes; the ticket motif stays in containers.",
+      "Don't lay trips out as a destination gallery or a generic card accordion.",
+      "Don't add an uppercase eyebrow/kicker label to new surfaces.",
+      "Don't put an accent stripe on a ticket edge; state belongs on the stub."
+    ]
+  }
+}

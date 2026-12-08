@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { I18nProvider } from '../../i18n/I18nProvider'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import useTripAccess from '../../hooks/useTripAccess'
@@ -8,15 +9,16 @@ import TripMemberAdd from './TripMemberAdd'
 vi.mock('../../hooks/useTripAccess')
 
 const renderPage = () => render(
-  <MemoryRouter initialEntries={['/trips/trip-1/members/add']}>
+  <I18nProvider><MemoryRouter initialEntries={['/trips/trip-1/members/add']}>
     <Routes>
       <Route path="/trips/:tripId/members/add" element={<TripMemberAdd />} />
     </Routes>
-  </MemoryRouter>,
+  </MemoryRouter></I18nProvider>,
 )
 
 describe('TripMemberAdd', () => {
   beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => 'id', setItem: () => {} })
     vi.clearAllMocks()
   })
 

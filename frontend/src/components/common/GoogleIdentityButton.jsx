@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { useT } from '../../i18n/useT'
 import { getGoogleClientId } from '../../utils/runtimeConfig'
 
 const googleScriptId = 'google-identity-services-script'
@@ -20,13 +21,14 @@ const ensureGoogleScript = () => {
       script.dataset.loaded = 'true'
       resolve()
     }
-    script.onerror = () => reject(new Error('Google Identity gagal dimuat'))
+    script.onerror = () => reject(new Error('google_script_error'))
 
     if (!existing) document.head.appendChild(script)
   })
 }
 
-const GoogleIdentityButton = ({ disabled = false, label, onCredential, onError, text = 'continue_with' }) => {
+const GoogleIdentityButton = ({ disabled = false, onCredential, onError, text = 'continue_with' }) => {
+  const { language, t } = useT()
   const containerRef = useRef(null)
   const onCredentialRef = useRef(onCredential)
   const onErrorRef = useRef(onError)
@@ -52,10 +54,10 @@ const GoogleIdentityButton = ({ disabled = false, label, onCredential, onError, 
 
       try {
         await ensureGoogleScript()
-      } catch (err) {
+      } catch {
         if (!cancelled) {
           setAvailable(false)
-          onErrorRef.current?.(err instanceof Error ? err.message : 'Google Identity gagal dimuat')
+          onErrorRef.current?.(t('auth87'))
         }
         return
       }
@@ -64,7 +66,7 @@ const GoogleIdentityButton = ({ disabled = false, label, onCredential, onError, 
       const api = window.google?.accounts?.id
       if (!api || !containerRef.current) {
         setAvailable(false)
-        onErrorRef.current?.('Google Identity tidak tersedia.')
+        onErrorRef.current?.(t('auth88'))
         return
       }
 
@@ -73,7 +75,7 @@ const GoogleIdentityButton = ({ disabled = false, label, onCredential, onError, 
         callback: (response) => {
           const token = String(response.credential || '').trim()
           if (!token) {
-            onErrorRef.current?.('Credential Google tidak tersedia.')
+            onErrorRef.current?.(t('auth89'))
             return
           }
           void onCredentialRef.current(token)
@@ -82,6 +84,7 @@ const GoogleIdentityButton = ({ disabled = false, label, onCredential, onError, 
 
       containerRef.current.innerHTML = ''
       api.renderButton(containerRef.current, {
+        locale: language,
         type: 'standard',
         theme: 'outline',
         text,
@@ -98,18 +101,18 @@ const GoogleIdentityButton = ({ disabled = false, label, onCredential, onError, 
     return () => {
       cancelled = true
     }
-  }, [clientId, text])
+  }, [clientId, text, language, t])
 
   return (
     <div className="google-auth-block">
-      <div className="auth-divider">
-        <span>{label}</span>
-      </div>
       <div
         ref={containerRef}
         aria-disabled={!available || disabled}
         className={`google-identity-button ${!available || disabled ? 'disabled' : ''}`}
       />
+      <div className="auth-divider">
+        <span>{t('auth90')}</span>
+      </div>
     </div>
   )
 }

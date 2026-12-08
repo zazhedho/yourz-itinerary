@@ -1,27 +1,11 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
+import { useT } from '../../i18n/useT'
 
-const ReorderList = ({ items, onMove }) => (
-  <div className="reorder-list">
-    {items.map((item, index) => (
-      <article className="reorder-row" key={item.id}>
-        <div className="reorder-index">
-          {index + 1}
-        </div>
-        <div className="reorder-content">
-          <strong>{item.title}</strong>
-          <span>{item.location_name || 'Tanpa lokasi'}</span>
-        </div>
-        <div className="reorder-controls">
-          <button className="reorder-btn" disabled={index === 0} onClick={() => onMove(index, index - 1)} type="button" aria-label="Naikkan">
-            <ArrowUp size={16} />
-          </button>
-          <button className="reorder-btn" disabled={index === items.length - 1} onClick={() => onMove(index, index + 1)} type="button" aria-label="Turunkan">
-            <ArrowDown size={16} />
-          </button>
-        </div>
-      </article>
-    ))}
+const ReorderList = ({ item, index, count, onMove, disabled }) => {
+  const { t } = useT()
+  return <div className="ticket-reorder">
+    <button type="button" disabled={disabled || index === 0} aria-label={`${t('moveUp')} ${item.title}`} onClick={() => onMove(index, index - 1)}><ArrowUp size={18} aria-hidden="true" /></button>
+    <button type="button" disabled={disabled || index === count - 1} aria-label={`${t('moveDown')} ${item.title}`} onClick={() => onMove(index, index + 1)}><ArrowDown size={18} aria-hidden="true" /></button>
   </div>
-)
-
+}
 export default ReorderList

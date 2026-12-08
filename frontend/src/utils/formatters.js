@@ -1,9 +1,9 @@
-export const formatDate = (dateString) => {
+export const formatDate = (dateString, locale = 'id-ID') => {
   if (!dateString) return ''
   try {
     const date = new Date(dateString)
     if (isNaN(date.getTime())) return dateString
-    return new Intl.DateTimeFormat('id-ID', {
+    return new Intl.DateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
       year: 'numeric'
@@ -13,15 +13,15 @@ export const formatDate = (dateString) => {
   }
 }
 
-export const formatDateRange = (startDate, endDate) => {
-  if (startDate && endDate) return `${formatDate(startDate)} - ${formatDate(endDate)}`
-  if (startDate) return formatDate(startDate)
-  if (endDate) return formatDate(endDate)
-  return 'Tanggal belum diatur'
+export const formatDateRange = (startDate, endDate, locale = 'id-ID') => {
+  if (startDate && endDate) return `${formatDate(startDate, locale)} - ${formatDate(endDate, locale)}`
+  if (startDate) return formatDate(startDate, locale)
+  if (endDate) return formatDate(endDate, locale)
+  return locale.startsWith('id') ? 'Tanggal belum diatur' : 'Dates not set'
 }
 
-export const formatMoney = (value, currency = 'IDR') =>
-  new Intl.NumberFormat('id-ID', {
+export const formatMoney = (value, currency = 'IDR', locale = 'id-ID') =>
+  new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,

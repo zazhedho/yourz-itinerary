@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '../../i18n/I18nProvider'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,16 +15,17 @@ vi.mock('../../services/authService', () => ({
 
 const renderResetPassword = () =>
   render(
-    <MemoryRouter initialEntries={['/reset-password?token=reset-token']}>
+    <I18nProvider><MemoryRouter initialEntries={['/reset-password?token=reset-token']}>
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/login" element={<div>Login page</div>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter></I18nProvider>,
   )
 
 describe('ResetPassword', () => {
   beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => 'id', setItem: vi.fn() })
     vi.clearAllMocks()
     authService.resetPassword.mockResolvedValue({})
   })

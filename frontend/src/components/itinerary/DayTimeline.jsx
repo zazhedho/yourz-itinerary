@@ -1,186 +1,90 @@
-import { GripVertical, MapPin, Pencil, Plus, Trash2, ChevronDown, MoreHorizontal } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { ChevronDown, MoreHorizontal, MapPin } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-
 import ItemWeather from '../weather/ItemWeather'
 import WeatherSheet from '../weather/WeatherSheet'
+import { useT } from '../../i18n/useT'
 import { formatDate, formatMoney, formatTime } from '../../utils/formatters'
+import { countdown } from '../../utils/tripSchedule'
+import itineraryItemService from '../../services/itineraryItemService'
+import ReorderList from './ReorderList'
 
 const DayTimeline = ({ days = [], currency = 'IDR', canEdit = true, onDeleteDay, onDeleteItem, onDayExpanded, onRetryWeather, weatherByDay = {} }) => {
-  const [expandedDays, setExpandedDays] = useState({})
-  const [expandedActions, setExpandedActions] = useState({})
+  const { t, locale } = useT()
+  const defaultDay = days.find((day) => countdown(day.date) === 0) || days[0]
+  const [expandedDays, setExpandedDays] = useState(() => defaultDay ? { [defaultDay.id]: true } : {})
+  const [showPast, setShowPast] = useState(false)
+  const [menu, setMenu] = useState('')
+  const [orders, setOrders] = useState({})
+  const [moving, setMoving] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+  const [reorderError, setReorderError] = useState('')
+  const move = async (day, items, from, to) => {
+    const next = [...items]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item)
+    setMoving(true); setReorderError('')
+    try {
+      await itineraryItemService.reorder(day.id, next.map((entry) => entry.id))
+      setOrders((current) => ({ ...current, [day.id]: { source: day.items, items: next } }))
+      setAnnouncement(`${item.title} ${t('movedPosition')} ${to + 1} ${t('ofPosition')} ${next.length}`)
+    } catch { setReorderError(t('reorderFailed')) }
+    finally { setMoving(false) }
+  }
   const [selectedWeather, setSelectedWeather] = useState(null)
   const [weatherTrigger, setWeatherTrigger] = useState(null)
   const weatherRequested = useRef({})
+  useEffect(() => {
+    days.forEach((day) => {
+      if (expandedDays[day.id] && !weatherRequested.current[day.id] && (day.items || []).some((item) => item.latitude != null && item.longitude != null)) {
+        weatherRequested.current[day.id] = true
+        onDayExpanded?.(day)
+      }
+    })
+  }, [days, expandedDays, onDayExpanded])
 
-  const toggleDay = (dayId) => {
-    const day = days.find((item) => item.id === dayId)
-    const willExpand = !expandedDays[dayId]
-    const hasCoordinates = (day?.items || []).some((item) => item.latitude != null && item.longitude != null)
-    setExpandedDays(prev => ({
-      ...prev,
-      [dayId]: !prev[dayId]
-    }))
-    if (willExpand && day && hasCoordinates && !weatherRequested.current[day.id]) {
-      weatherRequested.current[day.id] = true
-      onDayExpanded?.(day)
-    }
-  }
-
-  const toggleActions = (e, dayId) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setExpandedActions(prev => ({
-      ...prev,
-      [dayId]: !prev[dayId]
-    }))
-  }
-
-  if (!days.length) {
-    return <div className="empty-card">{canEdit ? 'Belum ada hari itinerary. Tambahkan hari pertama untuk mulai menyusun rencana.' : 'Belum ada hari itinerary.'}</div>
-  }
-
-  return (
-    <div className="day-timeline">
-      {days.map((day) => (
-        <section className="day-card" key={day.id}>
-          <div className="day-card-header" onClick={() => toggleDay(day.id)} style={{ cursor: 'pointer' }}>
-            <div className="day-title-group">
-              <button 
-                type="button" 
-                className={`collapse-toggle ${!expandedDays[day.id] ? 'collapsed' : ''}`}
-                aria-label="Toggle collapse"
-                onClick={(event) => { event.stopPropagation(); toggleDay(day.id) }}
-              >
-                <ChevronDown size={20} />
-              </button>
-              <div className="day-title-content">
-                <div className="day-badge-row">
-                  <span className="day-badge">Day {day.day_number}</span>
-                  {day.title && day.date && <span className="day-date">{formatDate(day.date)}</span>}
-                </div>
-                <h3>{day.title || (day.date ? formatDate(day.date) : 'Rencana hari ini')}</h3>
-              </div>
-            </div>
-            {canEdit && (
-              <div className="day-actions-wrapper" onClick={e => e.stopPropagation()}>
-                <div className={`inline-actions expander ${expandedActions[day.id] ? 'expanded' : ''}`}>
-                  <Link className="icon-link" state={{ day }} to={`/itinerary-days/${day.id}/edit`} title="Edit hari">
-                    <Pencil size={16} />
-                  </Link>
-                  <Link className="icon-link" state={{ day }} to={`/itinerary-days/${day.id}/items/reorder`} title="Susun item">
-                    <GripVertical size={16} />
-                  </Link>
-                  <Link className="icon-link" state={{ tripId: day.trip_id }} to={`/itinerary-days/${day.id}/items/new`} title="Tambah item">
-                    <Plus size={18} />
-                  </Link>
-                  <button aria-label="Hapus hari" className="icon-link danger" onClick={() => onDeleteDay?.(day)} type="button" title="Hapus hari">
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className={`icon-link action-trigger ${expandedActions[day.id] ? 'active' : ''}`}
-                  onClick={(e) => toggleActions(e, day.id)}
-                  aria-label="Tampilkan opsi"
-                >
-                  <MoreHorizontal size={18} />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className={`item-list-wrapper ${!expandedDays[day.id] ? 'collapsed' : ''}`}>
-            <div className="item-list-inner">
-              {expandedDays[day.id] && weatherByDay[day.id]?.loading && <div aria-label="Memuat cuaca" className="weather-loading" role="status" />}
-              {expandedDays[day.id] && weatherByDay[day.id]?.error && (
-                <div className="weather-day-message" role="alert">
-                  <span>{weatherByDay[day.id].error}</span>
-                  <button onClick={() => onRetryWeather?.(day)} type="button">Coba lagi</button>
-                </div>
-              )}
-              {expandedDays[day.id] && weatherByDay[day.id]?.data?.status === 'out_of_range' && <p className="weather-day-message">Prakiraan cuaca hanya tersedia untuk 10 hari ke depan.</p>}
-              {expandedDays[day.id] && weatherByDay[day.id]?.data?.status === 'past_date' && <p className="weather-day-message">Prakiraan cuaca untuk tanggal ini sudah tidak tersedia.</p>}
-              {expandedDays[day.id] && weatherByDay[day.id]?.data?.status === 'limit_reached' && <p className="weather-day-message">Prakiraan cuaca sedang tidak tersedia</p>}
-              {expandedDays[day.id] && weatherByDay[day.id]?.data?.status === 'provider_unavailable' && (
-                <div className="weather-day-message" role="alert">
-                  <span>Prakiraan cuaca sedang tidak tersedia.</span>
-                  <button onClick={() => onRetryWeather?.(day)} type="button">Coba lagi</button>
-                </div>
-              )}
-              <div className="item-list">
-                {(day.items || []).length ? (
-                  (day.items || []).map((item) => (
-                    <article className="item-row" key={item.id}>
-                      <div className="item-time-column">
-                        <div className="item-time">
-                          {formatTime(item.start_time) || '--:--'}
-                          {item.end_time && <span className="time-separator"> - {formatTime(item.end_time)}</span>}
-                        </div>
-                        <ItemWeather
-                          onOpen={(event) => {
-                            setSelectedWeather(weatherByDay[day.id]?.data?.items?.find((weather) => weather.item_id === item.id))
-                            setWeatherTrigger(event.currentTarget)
-                          }}
-                          weather={weatherByDay[day.id]?.data?.items?.find((weather) => weather.item_id === item.id)}
-                        />
-                      </div>
-                      <div className="item-content">
-                        <div className="item-title-row">
-                          <h4>{item.title}</h4>
-                          {canEdit && (
-                            <div className="inline-actions compact">
-                              <Link className="icon-link" state={{ item, tripId: day.trip_id }} to={`/itinerary-items/${item.id}/edit`} title="Edit aktivitas">
-                                <Pencil size={14} />
-                              </Link>
-                              <button aria-label="Hapus aktivitas" className="icon-link danger" onClick={() => onDeleteItem?.(item)} type="button" title="Hapus aktivitas">
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        {item.description && <p className="item-note">{item.description}</p>}
-                          <div className="item-meta">
-                          {item.location_name && (
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${
-                                item.latitude && item.longitude 
-                                  ? `${item.latitude},${item.longitude}` 
-                                  : encodeURIComponent(item.location_name)
-                              }`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="item-location"
-                              title="Buka di Google Maps"
-                            >
-                              <MapPin size={12} />
-                              {item.location_name}
-                            </a>
-                          )}
-                          <span className="item-cost">
-                            {formatMoney(item.cost_estimate, currency)}
-                          </span>
-                        </div>
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <div className="day-empty-state">
-                    <span>Belum ada aktivitas di hari ini.</span>
-                    {canEdit && <Link state={{ tripId: day.trip_id }} to={`/itinerary-days/${day.id}/items/new`}>Tambah aktivitas</Link>}
-                  </div>
-                )}
-              </div>
-              {expandedDays[day.id] && weatherByDay[day.id]?.data?.items?.some((weather) => weather.status === 'available') && (
-                <p className="weather-inline-attribution" translate="no">Google Maps</p>
-              )}
-            </div>
-          </div>
-        </section>
-      ))}
-      <WeatherSheet onClose={() => setSelectedWeather(null)} returnFocus={weatherTrigger} weather={selectedWeather} />
-    </div>
-  )
+  if (!days.length) return <div className="ticket-empty">{t(canEdit ? 'emptyDaysEditor' : 'emptyDays')}</div>
+  return <div className="day-timeline">
+    <p className="ticket-announcement" aria-live="polite">{announcement}</p>
+    {reorderError && <p role="alert">{reorderError}</p>}
+    {(() => {
+      const today = days.find((day) => countdown(day.date) === 0)
+      const past = today ? days.filter((day) => countdown(day.date) !== null && countdown(day.date) < 0) : []
+      const ordered = today ? [today, ...days.filter((day) => day !== today && !past.includes(day))] : days
+      const renderDay = (day) => {
+      const items = orders[day.id] && orders[day.id].source === day.items ? orders[day.id].items : day.items || []
+      const open = Boolean(expandedDays[day.id])
+      const weather = weatherByDay[day.id]
+      return <section className={`day-ticket ${countdown(day.date) < 0 ? 'day-ticket-past' : countdown(day.date) === 0 ? 'day-ticket-today' : ''}`} key={day.id}>
+        <div className="ticket-header">
+          <button className="ticket-toggle" type="button" aria-expanded={open} aria-controls={`day-${day.id}`} onClick={() => setExpandedDays((prev) => ({ ...prev, [day.id]: !open }))}>
+            <span className="ticket-heading"><span>{t('day')} {day.day_number}</span><strong>{day.title || formatDate(day.date, locale) || t('dayPlan')}</strong><ChevronDown size={18} aria-hidden="true" /></span>
+            <span className="ticket-stub"><strong>{countdown(day.date) === null ? '–' : countdown(day.date) === 0 ? t('today') : countdown(day.date) < 0 ? t('done') : `${t('countdownPrefix')}-${countdown(day.date)}`}</strong><span>{formatDate(day.date, locale)}</span><span>{(day.items || []).length} {t('activities')}</span></span>
+          </button>
+          {canEdit && <div className="ticket-menu"><button type="button" className="ticket-menu-trigger" aria-label={`${t('dayOptions')} ${day.day_number}`} aria-expanded={menu === `day-${day.id}`} onClick={() => setMenu(menu === `day-${day.id}` ? '' : `day-${day.id}`)}><MoreHorizontal aria-hidden="true" /></button>
+            {menu === `day-${day.id}` && <div className="ticket-menu-list"><Link state={{ day }} to={`/itinerary-days/${day.id}/edit`}>{t('editDay')}</Link><button className="ticket-delete" type="button" onClick={() => { setMenu(''); onDeleteDay?.(day) }}>{t('deleteDay')}</button></div>}
+          </div>}
+        </div>
+        <div id={`day-${day.id}`} hidden={!open} className="ticket-body">
+          {weather?.loading && <p role="status">{t('loadingWeather')}</p>}
+          {weather?.error && <div role="alert">{t('weatherUnavailable')} <button type="button" onClick={() => onRetryWeather?.(day)}>{t('tryAgain')}</button></div>}
+          {weather?.data?.status === 'out_of_range' && <p>{t('weatherRange')}</p>}
+          {weather?.data?.status === 'past_date' && <p>{t('weatherPast')}</p>}
+          {['limit_reached', 'provider_unavailable'].includes(weather?.data?.status) && <p>{t('weatherUnavailable')} {weather.data.status === 'provider_unavailable' && <button type="button" onClick={() => onRetryWeather?.(day)}>{t('tryAgain')}</button>}</p>}
+          {items.length ? items.map((item, index) => <article className="ticket-item" key={item.id}>
+            <div className="item-time-column"><time>{formatTime(item.start_time) || '––:––'}{item.end_time && ` – ${formatTime(item.end_time)}`}</time><ItemWeather weather={weather?.data?.items?.find((entry) => entry.item_id === item.id)} onOpen={(event) => { setSelectedWeather(weather?.data?.items?.find((entry) => entry.item_id === item.id)); setWeatherTrigger(event.currentTarget) }} /></div>
+            <div className="ticket-item-content"><h3>{item.title}</h3>{item.description && <p>{item.description}</p>}{item.location_name && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.latitude != null && item.longitude != null ? `${item.latitude},${item.longitude}` : item.location_name)}`} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden="true" /> {item.location_name}</a>}<p>{formatMoney(item.cost_estimate, currency, locale)}</p></div>
+            {canEdit && <ReorderList item={item} index={index} count={items.length} disabled={moving} onMove={(from, to) => move(day, items, from, to)} />}
+            {canEdit && <div className="ticket-menu"><button type="button" className="ticket-menu-trigger" aria-label={`${t('activityOptions')}: ${item.title}`} aria-expanded={menu === `item-${item.id}`} onClick={() => setMenu(menu === `item-${item.id}` ? '' : `item-${item.id}`)}><MoreHorizontal aria-hidden="true" /></button>{menu === `item-${item.id}` && <div className="ticket-menu-list"><Link state={{ item, tripId: day.trip_id }} to={`/itinerary-items/${item.id}/edit`}>{t('editActivity')}</Link><button className="ticket-delete" type="button" onClick={() => { setMenu(''); onDeleteItem?.(item) }}>{t('deleteActivity')}</button></div>}</div>}
+          </article>) : <p>{t('emptyActivities')}</p>}
+          {weather?.data?.items?.some((entry) => entry.status === 'available') && <p translate="no">Google Maps</p>}
+          {canEdit && <Link className="ticket-add" state={{ tripId: day.trip_id }} to={`/itinerary-days/${day.id}/items/new`}>+ {t('addActivity')}</Link>}
+        </div>
+      </section>
+      }
+      return <>{ordered.map((day, index) => <div className="ticket-group" key={day.id}>{renderDay(day)}{index === 0 && past.length > 0 && <><button className="past-days-toggle" type="button" aria-expanded={showPast} onClick={() => setShowPast(!showPast)}>{t('pastDays')} ({past.length})</button>{showPast && past.map(renderDay)}</>}</div>)}</>
+    })()}
+    <WeatherSheet onClose={() => setSelectedWeather(null)} returnFocus={weatherTrigger} weather={selectedWeather} />
+  </div>
 }
-
 export default DayTimeline

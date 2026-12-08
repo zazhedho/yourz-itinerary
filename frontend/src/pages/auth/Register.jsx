@@ -2,6 +2,8 @@ import { ArrowLeft, Eye, EyeOff, MailCheck, MapPin, Plane, RefreshCw } from 'luc
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
+import { useT } from '../../i18n/useT'
+import LanguageSwitch from '../../components/common/LanguageSwitch'
 import ErrorBanner from '../../components/common/ErrorBanner'
 import GoogleIdentityButton from '../../components/common/GoogleIdentityButton'
 import Loading from '../../components/common/Loading'
@@ -13,7 +15,6 @@ import {
   isPasswordValid,
   passwordRequirements,
   passwordStrength,
-  passwordStrengthLabel,
   validatePassword,
 } from '../../utils/passwordValidation'
 import { sanitizeBlurInput, sanitizeLiveInput, sanitizeNoWhitespaceInput } from '../../utils/inputSanitizer'
@@ -37,9 +38,10 @@ const storeOTPCooldown = (cooldownTime) => {
 }
 
 const Register = () => {
+  const { t } = useT()
   const navigate = useNavigate()
   const { error: authError, googleLogin } = useAuth()
-  const { enabled, otp_enabled: otpEnabled, loading, error: statusError } = useRegisterStatus()
+  const { enabled, otp_enabled: otpEnabled, loading, error: statusError, retry } = useRegisterStatus()
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -79,7 +81,7 @@ const Register = () => {
     try {
       await requestRegisterOTP()
     } catch (err) {
-      setError(getErrorMessage(err, 'Gagal mengirim ulang OTP'))
+      setError(getErrorMessage(err, t('auth41')))
     }
   }
 
@@ -127,23 +129,23 @@ const Register = () => {
 
   const validateRegistrationDetails = () => {
     if (!form.name.trim()) {
-      setError('Nama wajib diisi dan tidak boleh hanya spasi')
+      setError(t('auth42'))
       return false
     }
     if (!form.email.trim()) {
-      setError('Email wajib diisi dan tidak boleh hanya spasi')
+      setError(t('auth43'))
       return false
     }
     if (!form.phone.trim()) {
-      setError('Nomor HP wajib diisi dan tidak boleh hanya spasi')
+      setError(t('auth44'))
       return false
     }
     if (!isPasswordValid(validation)) {
-      setError('Password belum memenuhi semua syarat')
+      setError(t('auth45'))
       return false
     }
     if (form.password !== form.confirm_password) {
-      setError('Konfirmasi password tidak sama')
+      setError(t('auth46'))
       return false
     }
     return true
@@ -162,7 +164,7 @@ const Register = () => {
       }
 
       if (otpEnabled && !form.otp_code.trim()) {
-        setError('Kode OTP wajib diisi')
+        setError(t('auth47'))
         return
       }
 
@@ -184,11 +186,11 @@ const Register = () => {
           await requestRegisterOTP()
           return
         } catch (otpErr) {
-          setError(getErrorMessage(otpErr, 'Gagal mengirim OTP'))
+          setError(getErrorMessage(otpErr, t('auth48')))
           return
         }
       }
-      setError(getErrorMessage(err, otpEnabled && !otpStep ? 'Gagal mengirim OTP' : 'Register failed'))
+      setError(getErrorMessage(err, otpEnabled && !otpStep ? t('auth48') : t('auth49')))
     } finally {
       setSubmitting(false)
     }
@@ -206,8 +208,23 @@ const Register = () => {
   if (loading) {
     return (
       <main className="auth-screen">
+        <div className="auth-status-language"><LanguageSwitch /></div>
         <section className="auth-card">
-          <Loading label="Mengecek status registrasi..." />
+          <h1>{t('auth50')}</h1>
+          <Loading label={t('auth50')} />
+        </section>
+      </main>
+    )
+  }
+
+  if (statusError) {
+    return (
+      <main className="auth-screen">
+        <div className="auth-status-language"><LanguageSwitch /></div>
+        <section className="auth-card">
+          <h1>{t('auth51')}</h1>
+          <ErrorBanner message={t('auth51')} />
+          <button className="button-primary" onClick={retry} type="button">{t('auth52')}</button>
         </section>
       </main>
     )
@@ -216,14 +233,15 @@ const Register = () => {
   if (!enabled) {
     return (
       <main className="auth-screen">
+        <div className="auth-status-language"><LanguageSwitch /></div>
         <section className="auth-hero compact">
-          <h1>Registrasi sedang ditutup.</h1>
-          <p>Akun baru belum bisa dibuat saat ini. Silakan masuk jika sudah punya akun.</p>
+          <h1>{t('auth53')}</h1>
+          <p>{t('auth54')}</p>
         </section>
         <section className="auth-card">
-          <ErrorBanner message={statusError || 'Public registration is currently disabled.'} />
+          <ErrorBanner message={statusError || t('auth55')} />
           <Link className="button-primary" to="/login">
-            Masuk
+            {t('auth1')}
           </Link>
         </section>
       </main>
@@ -236,17 +254,17 @@ const Register = () => {
         <div className="auth-hero-header">
           <Link to="/login" className="auth-brand-badge">
             <MapPin size={20} />
-            <span>Yourz Itinerary</span>
+            <span>{t('auth0')}</span>
           </Link>
+          <LanguageSwitch />
         </div>
 
         <div className="auth-hero-body">
-          <p className="auth-kicker">{otpStep ? 'Verifikasi email' : 'Buat akun'}</p>
-          <h1>{otpStep ? 'Masukkan kode verifikasi.' : 'Mulai rencanakan perjalanan.'}</h1>
+          <h1>{otpStep ? t('auth58') : t('auth59')}</h1>
           <p>
             {otpStep
-              ? `Kode dikirim ke ${form.email}.`
-              : 'Susun itinerary dan kelola perjalanan bersama orang yang kamu undang.'}
+              ? `${t('auth91')} ${form.email}.`
+              : t('auth60')}
           </p>
         </div>
 
@@ -271,8 +289,7 @@ const Register = () => {
         <form className="auth-card" onSubmit={handleSubmit}>
           <div className="auth-card-header">
             <div>
-              <p className="auth-kicker">{otpStep ? 'Verifikasi' : 'Daftar'}</p>
-              <h2>{otpStep ? 'Cek email kamu' : 'Buat akun baru'}</h2>
+              <h2>{otpStep ? t('auth63') : t('auth64')}</h2>
             </div>
           </div>
 
@@ -283,7 +300,6 @@ const Register = () => {
               {googleClientId && (
                 <GoogleIdentityButton
                   disabled={submitting || googleSubmitting}
-                  label="Daftar dengan Google"
                   onCredential={handleGoogleCredential}
                   onError={setGoogleError}
                   text="signup_with"
@@ -292,11 +308,11 @@ const Register = () => {
 
               <div className="auth-fields">
                 <label className="input-field-group">
-                  <span>Nama lengkap</span>
+                  <span>{t('auth65')}</span>
                   <input
                     maxLength={100}
                     name="name"
-                    placeholder="Nama lengkap kamu"
+                    placeholder={t('auth66')}
                     value={form.name}
                     onBlur={handleBlur}
                     onChange={handleChange}
@@ -305,12 +321,12 @@ const Register = () => {
                 </label>
 
                 <label className="input-field-group">
-                  <span>Email</span>
+                  <span>{t('auth19')}</span>
                   <input
                     autoComplete="email"
                     maxLength={254}
                     name="email"
-                    placeholder="email@domain.com"
+                    placeholder={t('authPlaceholder0')}
                     type="email"
                     value={form.email}
                     onChange={handleChange}
@@ -319,13 +335,13 @@ const Register = () => {
                 </label>
 
                 <label className="input-field-group">
-                  <span>Nomor HP</span>
+                  <span>{t('auth67')}</span>
                   <input
                     autoComplete="tel"
                     inputMode="tel"
                     maxLength={15}
                     name="phone"
-                    placeholder="628123456789"
+                    placeholder={t('authPlaceholder2')}
                     value={form.phone}
                     onChange={handleChange}
                     required
@@ -333,13 +349,13 @@ const Register = () => {
                 </label>
 
                 <label className="input-field-group">
-                  <span>Password</span>
+                  <span>{t('auth6')}</span>
                   <div className="password-field">
                     <input
                       autoComplete="new-password"
                       maxLength={64}
                       name="password"
-                      placeholder="Minimal 8 karakter"
+                      placeholder={t('auth30')}
                       type={showPassword ? 'text' : 'password'}
                       value={form.password}
                       onChange={handleChange}
@@ -349,8 +365,8 @@ const Register = () => {
                       type="button"
                       className="password-toggle-btn"
                       onClick={() => setShowPassword(!showPassword)}
-                      title={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                      tabIndex={-1}
+                      aria-label={showPassword ? t('auth9') : t('auth10')} aria-pressed={showPassword}
+                      
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -361,14 +377,14 @@ const Register = () => {
                   <div className="password-validation-card">
                     <div className="password-meter-row">
                       <div className="password-meter">
-                        <span style={{ width: `${(strength / 5) * 100}%` }} />
+                        <span className={`password-strength-${strength}`} />
                       </div>
-                      <strong>{passwordStrengthLabel(strength)}</strong>
+                      <strong>{t(['', 'auth83', 'auth83', 'auth84', 'auth85', 'auth86'][strength])}</strong>
                     </div>
                     <div className="password-requirements">
-                      {passwordRequirements.map(([key, label]) => (
+                      {passwordRequirements.map(([key]) => (
                         <span className={validation[key] ? 'valid' : ''} key={key}>
-                          {label}
+                          {t({ minLength: 'auth78', hasLowercase: 'auth79', hasUppercase: 'auth80', hasNumber: 'auth81', hasSymbol: 'auth82' }[key])}
                         </span>
                       ))}
                     </div>
@@ -376,13 +392,13 @@ const Register = () => {
                 )}
 
                 <label className="input-field-group">
-                  <span>Konfirmasi password</span>
+                  <span>{t('auth31')}</span>
                   <div className="password-field">
                     <input
                       autoComplete="new-password"
                       maxLength={64}
                       name="confirm_password"
-                      placeholder="Ulangi password"
+                      placeholder={t('auth33')}
                       type={showConfirmPassword ? 'text' : 'password'}
                       value={form.confirm_password}
                       onChange={handleChange}
@@ -392,8 +408,8 @@ const Register = () => {
                       type="button"
                       className="password-toggle-btn"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      title={showConfirmPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                      tabIndex={-1}
+                      aria-label={showConfirmPassword ? t('auth9') : t('auth10')} aria-pressed={showConfirmPassword}
+                      
                     >
                       {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -402,7 +418,7 @@ const Register = () => {
 
                 {form.confirm_password && (
                   <div className={`password-match-note ${passwordMatches ? 'valid' : ''}`}>
-                    {passwordMatches ? 'Password sama' : 'Password belum sama'}
+                    {passwordMatches ? t('auth34') : t('auth35')}
                   </div>
                 )}
               </div>
@@ -414,14 +430,13 @@ const Register = () => {
                   <MailCheck size={28} />
                 </div>
                 <div className="otp-copy">
-                  <p className="auth-kicker">Kode verifikasi</p>
-                  <h3>Kami sudah mengirim OTP</h3>
-                  <p>Masukkan 6 digit kode yang dikirim ke email berikut.</p>
+                  <h3>{t('auth69')}</h3>
+                  <p>{t('auth70')}</p>
                   <span>{form.email}</span>
                 </div>
               </div>
               <label className="otp-code-field">
-                <span>Kode OTP</span>
+                <span>{t('auth71')}</span>
                 <input
                   autoComplete="one-time-code"
                   inputMode="numeric"
@@ -429,7 +444,7 @@ const Register = () => {
                   name="otp_code"
                   value={form.otp_code}
                   onChange={handleOTPChange}
-                  placeholder="000000"
+                  placeholder={t('authPlaceholder3')}
                   required
                 />
               </label>
@@ -441,24 +456,24 @@ const Register = () => {
                   disabled={cooldown > 0}
                 >
                   <RefreshCw size={16} />
-                  {cooldown > 0 ? `Kirim ulang ${cooldown}s` : 'Kirim ulang'}
+                  {cooldown > 0 ? `${t('auth93')} ${cooldown}s` : t('auth72')}
                 </button>
                 <button className="button-text" onClick={handleBackToDetails} type="button">
                   <ArrowLeft size={16} />
-                  Ubah email
+                  {t('auth73')}
                 </button>
               </div>
             </div>
           )}
 
           <button className="button-primary button-auth-submit" disabled={submitting} type="submit">
-            {submitting ? (otpStep ? 'Memverifikasi...' : 'Memproses...') : otpStep ? 'Verifikasi dan daftar' : 'Daftar'}
+            {submitting ? (otpStep ? t('auth74') : t('auth11')) : otpStep ? t('auth75') : t('auth62')}
           </button>
 
           <div className="auth-footer-prompt">
-            <span>Sudah punya akun?</span>{' '}
+            <span>{t('auth76')}</span>{' '}
             <Link to="/login" className="auth-footer-link">
-              Masuk ke akun
+              {t('auth77')}
             </Link>
           </div>
         </form>
