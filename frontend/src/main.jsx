@@ -8,6 +8,7 @@ import './styles/auth.css'
 import './styles/shell.css'
 import './styles/trips.css'
 import './styles/timeline.css'
+import './styles/map.css'
 import './styles/forms.css'
 import './styles/account.css'
 

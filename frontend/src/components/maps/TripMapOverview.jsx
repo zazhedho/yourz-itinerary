@@ -1,5 +1,4 @@
 import { GoogleMap, useLoadScript } from '@react-google-maps/api'
-import { MapPin } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useT } from '../../i18n/useT'
@@ -8,6 +7,8 @@ import { getGoogleMapsApiKey, getGoogleMapsMapId } from '../../utils/runtimeConf
 
 const libraries = ['places']
 const mapContainerStyle = { width: '100%', height: '100%' }
+const tones = ['coral', 'mustard', 'sky', 'leaf']
+const toneOf = (dayNumber) => tones[((Number(dayNumber) || 1) - 1) % tones.length]
 
 const TripMapOverviewContent = ({ apiKey, days = [] }) => {
   const { t } = useT()
@@ -60,9 +61,15 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
       const { AdvancedMarkerElement } = await window.google.maps.importLibrary('marker')
       if (!active) return
 
-      markerRefs.current = items.map((item) => {
+      markerRefs.current = items.map((item, index) => {
+        const pin = document.createElement('div')
+        pin.className = `atlas-marker atlas-marker--${toneOf(item.dayNumber)}`
+        const label = document.createElement('b')
+        label.textContent = String(index + 1)
+        pin.appendChild(label)
         const marker = new AdvancedMarkerElement({
           map,
+          content: pin,
           position: { lat: item.lat, lng: item.lng },
           title: item.title,
         })
@@ -84,27 +91,28 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
     }
   }, [center, isLoaded, items, map])
 
+  const numbers = new Map(items.map((item, index) => [item.id, index + 1]))
   return (
-    <section className="content-section trip-map-section">
-      <div className="section-heading">
-        <div>
-          <h2>{t('mapPins')}</h2>
-        </div>
-      </div>
-      <div className="map-day-filter" aria-label={t('filterDays')} role="group">
+    <section className="atlas">
+      <header className="atlas-head">
+        <h2>{t('mapPins')}</h2>
+        <span className="atlas-count">{items.length} {t('places')}</span>
+      </header>
+      <div className="atlas-tabs" aria-label={t('filterDays')} role="group">
         <button aria-label={t('filterAll')} className={dayId === 'all' ? 'active' : ''} onClick={() => setDayId('all')} type="button">
           {t('all')}
         </button>
         {days.map((day) => (
-          <button aria-label={`${t('filterDay')} ${day.day_number}`} className={dayId === day.id ? 'active' : ''} key={day.id} onClick={() => setDayId(day.id)} type="button">
+          <button aria-label={`${t('filterDay')} ${day.day_number}`} className={`atlas-tab--${toneOf(day.day_number)}${dayId === day.id ? ' active' : ''}`} key={day.id} onClick={() => setDayId(day.id)} type="button">
             {t('day')} {day.day_number}
           </button>
         ))}
       </div>
-      <div className="trip-map-layout">
-        <div className="trip-map-canvas">
+      <div className="atlas-layout">
+        <div className="atlas-map">
+          <span className="washi washi--mustard" aria-hidden="true" />
           {loadError ? (
-            <div className="map-placeholder">{t('mapUnavailable')}</div>
+            <div className="atlas-fallback">{t('mapUnavailable')}</div>
           ) : isLoaded ? (
             <GoogleMap
               center={center}
@@ -120,48 +128,51 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
               zoom={items.length ? 13 : 11}
             />
           ) : (
-            <div className="map-placeholder">{t('loadingMap')}</div>
+            <div className="atlas-fallback">{t('loadingMap')}</div>
           )}
         </div>
-        <div className="map-pin-list">
+        <div className="atlas-route">
           {groupedItems.length ? (
             groupedItems.map((group) => (
-              <div key={group.dayNumber} className="map-pin-group">
-                <button 
-                  className="map-pin-group-header" 
+              <div key={group.dayNumber} className={`atlas-group atlas-group--${toneOf(group.dayNumber)}`}>
+                <button
+                  aria-expanded={!collapsedMapDays[group.dayNumber]}
+                  className="atlas-group-head"
                   onClick={() => toggleMapDay(group.dayNumber)}
                   type="button"
                 >
-                  <span className="map-day-label">{t('day')} {group.dayNumber}</span>
-                  <svg 
-                    width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                  <span>{t('day')} {group.dayNumber}</span>
+                  <svg
+                    aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                     className={collapsedMapDays[group.dayNumber] ? 'map-chevron collapsed' : 'map-chevron'}
                   >
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
                 </button>
-                <div className={`map-pin-group-wrapper ${collapsedMapDays[group.dayNumber] ? 'collapsed' : ''}`}>
-                  <div className="map-pin-group-content">
+                {!collapsedMapDays[group.dayNumber] && (
+                  <ol className="atlas-stops">
                     {group.items.map((item) => (
-                      <button
-                      className={selectedItem?.id === item.id ? 'active map-pin-item' : 'map-pin-item'}
-                      key={item.id}
-                      onClick={() => setSelectedItemId(item.id)}
-                      type="button"
-                    >
-                      <MapPin size={15} />
-                      <span>
-                        <strong>{item.title}</strong>
-                        <small>{item.location_name ? item.location_name : t('noLocation')}</small>
-                      </span>
-                    </button>
-                  ))}
-                  </div>
-                </div>
+                      <li key={item.id}>
+                        <button
+                          aria-current={selectedItem?.id === item.id ? 'true' : undefined}
+                          className={selectedItem?.id === item.id ? 'atlas-stop active' : 'atlas-stop'}
+                          onClick={() => setSelectedItemId(item.id)}
+                          type="button"
+                        >
+                          <span aria-hidden="true" className="atlas-num"><b>{numbers.get(item.id)}</b></span>
+                          <span className="atlas-stop-text">
+                            <strong>{item.title}</strong>
+                            <small>{item.location_name ? item.location_name : t('noLocation')}</small>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
             ))
           ) : (
-            <div className="map-empty">{t('noPins')}</div>
+            <p className="atlas-empty">{t('noPins')}</p>
           )}
         </div>
       </div>
