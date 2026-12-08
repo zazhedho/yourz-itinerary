@@ -1,6 +1,6 @@
 # 🎫 Yourz Itinerary Frontend
 
-React 19 + Vite app for the [Yourz Itinerary](../README.md) API. Bilingual (Indonesian / English), mobile-first, with a travel-ticket design system.
+React 19 + Vite app for the [Yourz Itinerary](../README.md) API. Bilingual (Indonesian / English), mobile-first, with a field-journal design system (self-hosted fonts in `public/fonts`).
 
 ## Quick start
 

@@ -270,3 +270,16 @@ textarea:disabled {
 }
 
 .role-help { display: grid; gap: 6px; padding: 10px 12px; color: var(--color-ink); background: var(--color-card); font-size: 14px; line-height: 1.45; }
+
+/* ===== Jurnal Lapangan: forms as a new journal page ===== */
+.form-heading h1 { font: 700 clamp(2.2rem, 8vw, 3rem)/1 var(--font-handwriting); }
+.form-card { position: relative; border: 1px solid var(--color-hairline); border-radius: .25rem; background: var(--color-paper) var(--dots); box-shadow: var(--shadow-card); }
+.form-card::before { content: ''; position: absolute; top: -.6rem; right: 1.5rem; width: 4.5rem; height: 1.1rem; background: var(--washi-sky); opacity: .9; transform: rotate(2deg); clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 100% 100%, 12% 100%, 8% 90%, 4% 100%, 0 92%); }
+.form-card label { font-weight: 700; }
+.form-card input, .form-card textarea, .form-card select { border: 1.5px solid var(--color-ink); background: #fff; border-radius: .35rem; }
+.form-card input:focus-visible, .form-card textarea:focus-visible, .form-card select:focus-visible { box-shadow: 0 0 0 3px var(--color-now); }
+.button-primary { border-radius: .4rem; box-shadow: 0 2px 6px rgba(10, 64, 60, .3); font-weight: 800; }
+.button-primary:active { opacity: .92; }
+.button-secondary { border: 1.5px solid var(--color-ink); border-radius: .4rem; background: transparent; color: var(--color-ink); font-weight: 700; }
+.danger-button { background: var(--color-danger); box-shadow: 0 2px 6px rgba(125, 21, 32, .3); }
+@media (prefers-reduced-motion: reduce) { .form-card::before { transform: none; } }

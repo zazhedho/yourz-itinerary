@@ -60,11 +60,31 @@
 .dialog-card {
   width: min(100%, 420px);
   padding: 24px;
-  border-radius: 24px;
-  background: var(--color-paper);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+  position: relative;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-paper) var(--paper-grid) 0 0 / 18px 18px;
+  box-shadow: 0 24px 48px rgba(11, 42, 46, 0.25);
   animation: modalSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+.dialog-card::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 24px;
+  width: 64px;
+  height: 18px;
+  background: var(--color-washi-sky);
+  opacity: 0.85;
+  transform: rotate(3deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) { .dialog-card::before { transform: none; } }
+
+.dialog-card:has(.danger-button) { border-color: var(--color-danger); }
+.dialog-card:has(.danger-button)::before { background: var(--color-washi-coral); }
 
 .modal-close {
   display: grid;
@@ -154,7 +174,7 @@
 .app-shell {
   min-height: 100vh;
   padding-bottom: calc(80px + env(safe-area-inset-bottom));
-  background: var(--color-soft);
+  background: var(--color-paper) var(--paper-grid) 0 0 / 18px 18px;
 }
 
 .app-main {
@@ -171,13 +191,14 @@
   left: 0;
   display: flex;
   align-items: center;
-  background: var(--color-field);
+  background: var(--bookcloth), var(--color-field);
   color: var(--color-on-field);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
 }
 
 .shell-nav { display: flex; flex: 1; }
 .shell-nav a {
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 44px;
@@ -192,8 +213,17 @@
   font-weight: 600;
   transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
 }
-.shell-nav a:hover { background: #294da9; }
-.shell-nav a.active { background: var(--color-on-field); color: var(--color-field); }
+.shell-nav a:hover { background: rgba(255, 255, 255, 0.12); }
+.shell-nav a.active { background: rgba(255, 255, 255, 0.16); color: var(--color-on-field); }
+.shell-nav a.active::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 22px;
+  height: 7px;
+  background: var(--color-now);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 60%, 0 100%);
+}
 .language-switch { display: flex; flex-direction: row; gap: 2px; margin-right: 6px; padding: 2px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: calc(var(--radius-sm) + 2px); }
 .language-switch button {
   min-width: 44px;
@@ -213,8 +243,16 @@
 @media (max-width: 360px) { .app-main { padding: 12px; } }
 @media (min-width: 992px) {
   .app-shell { padding: 0 0 0 180px; }
-  .shell-chrome { top: 0; right: auto; width: 180px; flex-direction: column-reverse; align-items: stretch; justify-content: space-between; padding: 24px 12px; }
+  .shell-chrome { top: 0; right: auto; width: 180px; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 24px 12px; }
   .shell-nav { flex: initial; flex-direction: column; gap: 8px; }
   .shell-nav a { flex: initial; min-height: 52px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 16px; font-size: var(--text-base); }
-  .language-switch { margin: 0; align-self: flex-start; }
+  .shell-nav a.active::before { top: 0; left: -12px; width: 7px; height: 100%; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 92%, 0 100%); }
+}
+
+.app-shell .trip-detail-header h1 { font-family: var(--font-handwriting); }
+
+.shell-brand { display: none; }
+@media (min-width: 992px) {
+  .shell-brand { display: block; padding: 1.25rem 1.25rem 1rem; color: var(--color-on-field); font: 700 1.75rem/1.1 var(--font-handwriting); }
+  .shell-brand::after { content: ''; display: block; width: 3rem; height: 3px; margin-top: .5rem; background: var(--color-now); border-radius: 2px; }
 }

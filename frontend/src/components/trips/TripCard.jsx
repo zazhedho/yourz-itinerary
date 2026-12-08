@@ -26,20 +26,22 @@ const TripCard = ({ trip, now }) => {
   const members = trip.members || []
   const memberCount = trip.member_count || members.length || 1
 
+  const tape = ['coral', 'mustard', 'sky', 'leaf'][Math.abs([...String(trip.id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0)) % 4]
   return (
-    <Link className="trip-ticket" to={`/trips/${trip.id}`}>
-      <div className="trip-ticket-main">
+    <Link className={`trip-book trip-book--${status}`} to={`/trips/${trip.id}`}>
+      <div className="trip-book-photo">
+        <span className={`washi washi--${tape}`} aria-hidden="true" />
+        {photo ? <img src={photo} alt="" loading="lazy" onError={() => setPhoto(null)} /> : <span className="trip-book-initial" aria-hidden="true">{(destination || trip.title || '?').charAt(0).toUpperCase()}</span>}
+      </div>
+      <div className="trip-book-body">
+        <span className={status === 'ongoing' ? 'trip-book-status highlight' : 'trip-book-status stamp'}>{status === 'upcoming' && days !== null ? `${t('countdownPrefix')}-${days}` : t(status)}</span>
         <h2>{trip.title}</h2>
-        <p className="trip-ticket-date">{formatDateRange(trip.start_date, trip.end_date, locale)}</p>
-        <p className="trip-ticket-destination">{destination || t('destinationUnset')}</p>
-        <div className="trip-ticket-members">
+        <p className="trip-book-destination">{destination || t('destinationUnset')}</p>
+        <p className="trip-book-date">{formatDateRange(trip.start_date, trip.end_date, locale)}</p>
+        <div className="trip-book-members">
           <span className="trip-avatars" aria-hidden="true">{members.length ? members.slice(0, 3).map((member, index) => <span key={member.user_id || index}>{(member.user_name || member.user_email || '?').charAt(0).toUpperCase()}</span>) : <span>{memberCount}</span>}</span>
           <span>{memberCount} {t(memberCount === 1 ? 'member' : 'members')}</span>
         </div>
-      </div>
-      <div className="trip-ticket-stub">
-        <span className="trip-ticket-status">{status === 'upcoming' && days !== null ? `${t('countdownPrefix')}-${days}` : t(status)}</span>
-        <div className="trip-ticket-image">{photo ? <img src={photo} alt="" loading="lazy" onError={() => setPhoto(null)} /> : <span aria-hidden="true">{(destination || trip.title || '?').charAt(0).toUpperCase()}</span>}</div>
       </div>
     </Link>
   )

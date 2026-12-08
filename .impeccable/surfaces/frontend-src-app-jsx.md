@@ -5,31 +5,29 @@ primary_target: "frontend/src/App.jsx"
 related_targets: ["frontend/src/pages","frontend/src/components","frontend/src/styles"]
 ---
 
-# Surface brief: yourz-itinerary frontend redesign
+# Surface brief: yourz-itinerary frontend revamp (round 2)
 
-Mode: Operate (app UI); auth pages share the same world. Redesign: replaces the Airbnb-style look and the green/amber login hero.
+Mode: Operate (app UI); auth pages share the same world. Replaces the "Tiket Perjalanan" world: owner found it too close to the first look, rigid, with no traveller soul.
 
 ## Audience, job, constraints
-Broad audience, desktop to plan and phone to travel. Job: know what is next, and build/change a shared plan. Bilingual ID/EN, user-selectable. Keep Google Maps, Unsplash, weather. WCAG AA, 44px targets, visible focus, reduced motion. Backend work is a separate phase.
+Broad audience, desktop to plan and phone to travel. Job: know what is next, build and change a shared plan. Bilingual ID/EN. Keep Google Maps, Unsplash, weather. WCAG AA, 44px targets, visible focus, reduced motion. Every destructive or session-ending action (logout, delete, revoke, leave) asks for confirmation in a modal dialog.
 
 ## Direction contract
 
-THESIS: A trip is a set of tickets. Each day is a ticket with a tear-off stub carrying real data (day, date, countdown); the app opens on what is next, not on a gallery. Refuses the Airbnb listing-card/destination-browsing arrangement and the generic card-accordion timeline.
+THESIS: A trip is a field journal you carry. Each day is a page in a bound notebook: items are written lines, places and photos are taped in, "now" is marked with a highlighter. Refuses the ticket/perforation look of round 1, the Airbnb listing grid, and the generic card accordion.
 
-OWN-WORLD: Committed ultramarine/ink-blue field owns the shell header and day rail (30-60% of chrome); cool thermal-white paper surfaces for tickets; stamp-amber marks "now" and used as a field, never as text on white; red reserved for destructive and error. Signage-style (DIN-class) grotesk for UI, tabular monospace for times, codes, countdowns. Perforation and stub edges drawn in CSS/SVG at one hairline. Standard controls (buttons, tabs, inputs); the world never replaces them. Light by default (phone in sun), dark later. Recognisable with content removed: blue rail, perforated white tickets, amber now-marker.
+OWN-WORLD: Committed bookcloth: a saturated deep teal notebook cover (#0f5c57 family) owns the shell rail and header (30-60% of chrome). Pages are cool white with a faint dot grid, never cream. Ballpoint-blue ink for text, washi-tape colours (coral, mustard, sky, leaf) as day identities on index tabs, yellow highlighter strip marks "now", red-orange rubber-stamp ink only for state stamps (Selesai, Dibatalkan), true red only for destructive. Handwritten display face for trip titles, day headings and margin notes only; plain humanist sans for UI and data, tabular mono for times and costs. Photos are taped corners with slight, fixed rotation (max 1.5deg, none when reduced motion or dense lists). Standard controls remain standard; the world dresses them, never replaces them.
 
-STORY: The traveller opens a trip and sees the Today strip: next activity, time, place, weather, map link. The planner scrolls tickets by day, edits in place, sees the map beside the timeline on desktop. A viewer knows what they cannot change. Success: no one asks "what's next?" in the group chat.
+STORY: The traveller opens a trip and lands on today's page, ribbon bookmark on it: next line highlighted with time, place, weather and a map link. The planner flips pages by index tabs, adds a line in place, tapes in a place photo. A viewer sees read-only pages with no edit controls. Success: nobody asks "what's next?" in the group chat.
 
-FIRST VIEWPORT: Trip detail. Mobile 390x844: ultramarine header (back, trip title, dates, member avatar stack), amber-edged Today strip directly beneath it (next activity, mono time, place, map action), then today's ticket expanded with its stub on the right, following days as collapsed tickets with stubs showing day/date/count; solid bottom nav (Trips, New, Account) with 44px targets. Desktop >=992: left rail nav, centre timeline of tickets, right map column; primary action "Add activity" sits in the open ticket, visible, not behind a menu.
+FIRST VIEWPORT: Trip detail. Mobile 390x844: teal cover header (back, handwritten trip title, dates, member avatars), index tabs for Day 1..N in washi colours, today's page open: highlighted "next" line, then written lines with mono times, taped place photo beside the first item, bookmark ribbon at the page corner; bottom nav of three items, 44px targets. Desktop >=992: teal left rail, centre notebook page, right map column; "Tambah kegiatan" sits at the end of the open page, visible.
 
-FORM: Seed none (pinned). Pinned by the user in their words: "Tiket Perjalanan" (chosen from the critique's three directions) and confirmed on the brief: "Kunci brief". Roll assigned a different world; the pin overrides it. Position on candidate list: 2 of 3.
+FORM: Chosen from the decision hand as IMPECCABLE'S PICK, position 1 of 7; roll assigned a different world and the user chose the pick. seed: seed:b4863370c71a9877
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Phases
-1. Foundation: tokens, bilingual i18n (small own provider, no new dependency), shell, auth pages, trip list, trip detail with Today strip and stub tickets.
-2. Forms and behaviour: item/day/trip/member/account forms; F8, F9, F15, F16, F17 fixes; focus and contrast; reorder in place.
-3. Backend-dependent: invite link, filters, duplicate day, offline cache.
-
-## Unresolved
-Default language and where the choice persists (device first). Dark theme. Exact faces and hex values, resolved in the first build and recorded in DESIGN.md.
+1. Tokens, fonts, shell, shared ConfirmDialog restyle + logout/delete confirmation everywhere.
+2. Auth pages, trip list.
+3. Trip detail + timeline (day tabs, ribbon, highlighter, taped photos), map column.
+4. Forms and account.

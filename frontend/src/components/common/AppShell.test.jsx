@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -45,15 +44,8 @@ describe('AppShell', () => {
     }
   })
 
-  it('switches language, pressed state, and document language', async () => {
+  it('keeps the language switch out of the primary navigation', () => {
     renderShell('/trips')
-    const group = screen.getByRole('group', { name: 'Language' })
-    expect(within(group).getByRole('button', { name: 'EN' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(within(group).getByRole('button', { name: 'ID' }))
-    expect(within(group).getByRole('button', { name: 'ID' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(group).getByRole('button', { name: 'EN' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('link', { name: 'Perjalanan' })).toBeInTheDocument()
-    expect(document.documentElement.lang).toBe('id')
-    expect(window.localStorage.getItem('language')).toBe('id')
+    expect(screen.queryByRole('group', { name: 'Language' })).not.toBeInTheDocument()
   })
 })
