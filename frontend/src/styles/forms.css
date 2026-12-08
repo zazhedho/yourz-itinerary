@@ -283,3 +283,16 @@ textarea:disabled {
 .button-secondary { border: 1.5px solid var(--color-ink); border-radius: .4rem; background: transparent; color: var(--color-ink); font-weight: 700; }
 .danger-button { background: var(--color-danger); box-shadow: 0 2px 6px rgba(125, 21, 32, .3); }
 @media (prefers-reduced-motion: reduce) { .form-card::before { transform: none; } }
+
+/* ===== Jurnal Lapangan: states and form map field ===== */
+.access-denied-card, .retry-state { position: relative; display: grid; justify-items: start; gap: .5rem; padding: 1.5rem 1.25rem; border: 1px solid var(--color-hairline); border-radius: .25rem; background: var(--color-paper) var(--dots); box-shadow: var(--shadow-card); color: var(--color-ink); }
+.access-denied-card::before, .retry-state::before { content: ''; position: absolute; top: -.6rem; left: 1.5rem; width: 4.5rem; height: 1.1rem; background: var(--washi-coral); opacity: .9; clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 100% 100%, 12% 100%, 8% 90%, 4% 100%, 0 92%); transform: rotate(-2deg); }
+.access-denied-card svg { color: var(--color-stamp); }
+.access-denied-card strong, .retry-state strong { font: 700 1.9rem/1.05 var(--font-handwriting); }
+.access-denied-card .button-secondary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; margin-top: .5rem; text-decoration: none; }
+.trips-empty { display: grid; justify-items: start; gap: .75rem; padding: 1.5rem 1.25rem; border: 1px solid var(--color-hairline); border-radius: .25rem; background: var(--color-paper) var(--dots); box-shadow: var(--shadow-card); }
+.trips-empty-route { width: min(15rem, 100%); color: var(--color-action); }
+.trips-empty p { margin: 0; font: 700 1.7rem/1.15 var(--font-handwriting); color: var(--color-ink); }
+.map-field-header span { font: 700 1.35rem/1 var(--font-handwriting); }
+.coordinates-disclosure summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 2px dashed var(--color-action); border-radius: .5rem; color: var(--color-action); font-weight: 800; cursor: pointer; }
+.map-placeholder { min-height: 14rem; border: 1.5px dashed var(--color-muted); border-radius: .25rem; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(15, 92, 87, .05) 10px 11px), var(--color-soft); color: var(--color-body); font: 400 1.35rem/1.2 var(--font-handwriting); }

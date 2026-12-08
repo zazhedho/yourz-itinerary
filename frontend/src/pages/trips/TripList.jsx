@@ -53,7 +53,7 @@ const TripList = () => {
             {filters.map((item) => <button key={item} type="button" aria-pressed={selectedFilter === item} onClick={() => setFilter(item)}>{t(item)} <span>{item === 'all' ? trips.length : groups[item].length}</span></button>)}
           </div>
           {visible.length ? <div className="trip-list">{visible.map((trip) => <TripCard key={trip.id} trip={trip} now={now} />)}</div> : (
-            <div className="trips-empty"><p>{t(trips.length ? 'noTripsInFilter' : 'noTrips')}</p><Link className="trips-create" to="/trips/new">{t('createFirstTrip')}</Link></div>
+            <div className="trips-empty"><svg aria-hidden="true" className="trips-empty-route" viewBox="0 0 220 90" fill="none"><path d="M8 74 C 50 70, 40 20, 96 34 S 150 80, 196 24" stroke="currentColor" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" /><circle cx="8" cy="74" r="6" fill="currentColor" /><path d="M196 8 a10 10 0 0 1 10 10 c0 9 -10 20 -10 20 s-10 -11 -10 -20 a10 10 0 0 1 10 -10z" fill="var(--washi-coral)" stroke="var(--color-ink)" strokeWidth="2" /><circle cx="196" cy="18" r="3.5" fill="var(--color-ink)" /></svg><p>{t(trips.length ? 'noTripsInFilter' : 'noTrips')}</p><Link className="trips-create" to="/trips/new">{t('createFirstTrip')}</Link></div>
           )}
         </>
       )}
