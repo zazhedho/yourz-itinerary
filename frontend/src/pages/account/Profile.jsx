@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import ErrorBanner from '../../components/common/ErrorBanner'
+import LanguageSwitch from '../../components/common/LanguageSwitch'
 import { useAuth } from '../../hooks/useAuth'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useT } from '../../i18n/useT'
@@ -24,6 +25,9 @@ const Profile = () => {
     finally { setSubmitting(false) }
   }
   const signOut = async () => { await logout(); navigate('/login', { replace: true }) }
+  const askSignOut = async () => {
+    if (await confirm({ title: t('signOutConfirmTitle'), message: t('signOutConfirm'), confirmLabel: t('signOut'), cancelLabel: t('cancel') })) await signOut()
+  }
   const remove = async () => {
     if (!await confirm({ title: t('deleteAccount'), message: t('deleteAccountConfirm'), confirmLabel: t('deleteAccount'), cancelLabel: t('cancel'), danger: true })) return
     try { await accountService.deleteAccount(); await signOut() } catch { setError(t('accountError')) }
@@ -39,10 +43,11 @@ const Profile = () => {
       <button className="account-primary" disabled={submitting || (name === user?.name && phone === (user?.phone || ''))} type="submit">{t(submitting ? 'formSaving' : 'saveChanges')}</button>
       <p role="status">{saved && t('saved')}</p>
     </form>
+    <section className="account-section account-language"><h2>{t('language')}</h2><LanguageSwitch /></section>
     <section className="account-section"><h2>{t('securityAccess')}</h2><div className="account-links">
       <Link to="/account/password"><strong>{t('changePassword')}</strong><span>{t('passwordHelp')}</span></Link>
       <Link to="/account/sessions"><strong>{t('activeSessions')}</strong><span>{t('sessionsHelp')}</span></Link>
-      <button onClick={signOut} type="button"><strong>{t('signOut')}</strong><span>{t('signOutHelp')}</span></button>
+      <button onClick={askSignOut} type="button"><strong>{t('signOut')}</strong><span>{t('signOutHelp')}</span></button>
     </div></section>
     <section className="account-section"><h2>{t('dangerZone')}</h2><button className="account-danger" onClick={remove} type="button">{t('deleteAccount')}</button><p>{t('deleteAccountHelp')}</p></section>
     <ConfirmDialog {...dialogProps} />

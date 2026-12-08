@@ -290,7 +290,7 @@ Frontend configuration (`VITE_API_URL`, Google keys) is documented in [`frontend
 
 ## 🖥️ Frontend
 
-React 19 + Vite, bilingual (ID/EN), designed around a *travel ticket* idea: each day is a ticket with a stub that carries its date and countdown, and a "Today" strip answers *what's next?* first.
+React 19 + Vite, bilingual (ID/EN), designed as a *field journal*: each trip is a notebook, each day is a page with a coloured index tab, "now" is marked with a highlighter, and a "Today" strip answers *what's next?* first.
 
 - Product truth: [`PRODUCT.md`](PRODUCT.md) · Design system: [`DESIGN.md`](DESIGN.md)
 - Language switch in the shell; default follows the browser, saved on the device.

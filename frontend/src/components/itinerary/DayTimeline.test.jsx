@@ -11,7 +11,7 @@ const days = [{ id: 'day-1', day_number: 1, title: 'Jakarta', date: '2026-06-26'
 const renderTimeline = (props = {}) => render(<MemoryRouter><DayTimeline days={days} {...props} /></MemoryRouter>)
 
 describe('DayTimeline', () => {
-  it('opens day options without collapsing the ticket', async () => {
+  it('opens day options without changing the page', async () => {
     const user = userEvent.setup()
     renderTimeline()
     await user.click(screen.getByRole('button', { name: /opsi hari/i }))
@@ -24,13 +24,10 @@ describe('DayTimeline', () => {
     expect(screen.queryByRole('link', { name: /tambah aktivitas/i })).not.toBeInTheDocument()
     expect(screen.getByText('Bawa payung')).toBeInTheDocument()
   })
-  it('requests weather once for the default open day', async () => {
-    const user = userEvent.setup()
+  it('requests weather once for the open day', () => {
     const onDayExpanded = vi.fn()
-    renderTimeline({ onDayExpanded })
-    const toggle = screen.getByRole('button', { expanded: true })
-    await user.click(toggle)
-    await user.click(toggle)
+    const { rerender } = renderTimeline({ onDayExpanded })
+    rerender(<MemoryRouter><DayTimeline days={days} onDayExpanded={onDayExpanded} /></MemoryRouter>)
     expect(onDayExpanded).toHaveBeenCalledTimes(1)
   })
   it.each([['out_of_range', 'Prakiraan cuaca hanya tersedia untuk 10 hari ke depan.'], ['past_date', 'Prakiraan cuaca untuk tanggal ini sudah tidak tersedia.'], ['limit_reached', 'Prakiraan cuaca sedang tidak tersedia.']])('shows %s weather state', (status, copy) => {

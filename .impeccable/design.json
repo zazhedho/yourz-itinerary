@@ -1,170 +1,50 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T10:00:00Z",
+  "generatedAt": "2026-12-08T00:00:00Z",
   "title": "Design System: Yourz Itinerary",
   "extensions": {
     "colorMeta": {
-      "field-ultramarine": {
-        "role": "primary",
-        "displayName": "Ultramarine Field",
-        "canonical": "#173b9b",
-        "tonalRamp": [
-          "#0a1a4a",
-          "#102a73",
-          "#173b9b",
-          "#294da9",
-          "#5a7cd0",
-          "#8fa8e3",
-          "#cbd9ff",
-          "#eaf0ff"
-        ]
-      },
-      "stamp-amber": {
-        "role": "secondary",
-        "displayName": "Stamp Amber",
-        "canonical": "#f5bd45",
-        "tonalRamp": [
-          "#4a3305",
-          "#7a5509",
-          "#b07f12",
-          "#d9a22f",
-          "#f5bd45",
-          "#f8cf74",
-          "#fbe2a8",
-          "#fef4dc"
-        ]
-      },
-      "paper": {
-        "role": "neutral",
-        "displayName": "Thermal Paper",
-        "canonical": "#f8faff",
-        "tonalRamp": [
-          "#17233e",
-          "#303d55",
-          "#536078",
-          "#8a95a9",
-          "#ccd4e2",
-          "#eef2f8",
-          "#f8faff",
-          "#ffffff"
-        ]
-      },
-      "ink": {
-        "role": "neutral",
-        "displayName": "Ink",
-        "canonical": "#17233e",
-        "tonalRamp": [
-          "#0a111f",
-          "#17233e",
-          "#303d55",
-          "#536078",
-          "#7d8aa3",
-          "#ccd4e2",
-          "#eef2f8",
-          "#f8faff"
-        ]
-      },
-      "danger": {
-        "role": "danger",
-        "displayName": "Danger Red",
-        "canonical": "#a51e32",
-        "tonalRamp": [
-          "#3d0a13",
-          "#6d1322",
-          "#a51e32",
-          "#c24558",
-          "#d9788a",
-          "#e8a6b2",
-          "#f4d2d8",
-          "#fbeef0"
-        ]
-      }
+      "field": { "role": "primary", "displayName": "Bookcloth Teal", "canonical": "#0f5c57", "tonalRamp": ["#05201e", "#0a403c", "#0f5c57", "#2f7a74", "#5a9b95", "#8dbcb7", "#c0dcd8", "#e8f4f2"] },
+      "field-deep": { "role": "primary", "displayName": "Deep Bookcloth", "canonical": "#0a403c", "tonalRamp": ["#031615", "#062a27", "#0a403c", "#1f5a55", "#4a7f7a", "#7ea6a2", "#b5cfcc", "#e3eeed"] },
+      "field-light": { "role": "primary", "displayName": "Pale Teal Wash", "canonical": "#dceeea", "tonalRamp": ["#2c4a46", "#47706a", "#6c968f", "#92b8b2", "#b3d0cb", "#cbe3de", "#dceeea", "#f1f8f6"] },
+      "on-field": { "role": "neutral", "displayName": "Cover Linen", "canonical": "#f4fbf9", "tonalRamp": ["#4a5553", "#6d7a77", "#919e9b", "#b4c0bd", "#d0dad7", "#e4ede9", "#f4fbf9", "#fcfefd"] },
+      "now-highlighter": { "role": "secondary", "displayName": "Highlighter Yellow", "canonical": "#ffe66d", "tonalRamp": ["#5c4d00", "#8a7400", "#b89c00", "#e0bf1a", "#ffd93a", "#ffe66d", "#fff0a0", "#fff9d6"] },
+      "stamp": { "role": "secondary", "displayName": "Rubber-Stamp Red-Orange", "canonical": "#b43e1b", "tonalRamp": ["#3a1407", "#5c200d", "#7f2d13", "#b43e1b", "#d66a46", "#e79a7e", "#f2c5b4", "#fae8e1"] },
+      "danger": { "role": "secondary", "displayName": "Danger Red", "canonical": "#b3202f", "tonalRamp": ["#3a0a10", "#5c1019", "#7d1520", "#b3202f", "#d1525f", "#e38891", "#f0bcc1", "#f9e5e7"] },
+      "washi-coral": { "role": "tertiary", "displayName": "Washi Coral", "canonical": "#f08a75", "tonalRamp": ["#5a1d10", "#8a3220", "#bd5240", "#d96d58", "#f08a75", "#f5ac9d", "#f9cdc3", "#fdeeea"] },
+      "washi-mustard": { "role": "tertiary", "displayName": "Washi Mustard", "canonical": "#e8b93c", "tonalRamp": ["#4d3a05", "#7a5d0b", "#a88014", "#cfa22a", "#e8b93c", "#f0cd6c", "#f6df9e", "#fbf1d4"] },
+      "washi-sky": { "role": "tertiary", "displayName": "Washi Sky", "canonical": "#7fb8dc", "tonalRamp": ["#133346", "#235573", "#3d7da3", "#5c9cc6", "#7fb8dc", "#a2cde7", "#c5e0f0", "#e7f3f9"] },
+      "washi-leaf": { "role": "tertiary", "displayName": "Washi Leaf", "canonical": "#7cc08a", "tonalRamp": ["#14341b", "#235a2f", "#3b8049", "#5aa468", "#7cc08a", "#a0d3aa", "#c4e5ca", "#e7f5ea"] },
+      "paper": { "role": "neutral", "displayName": "Cool Page", "canonical": "#fbfcfd", "tonalRamp": ["#3d4144", "#5f6468", "#82888c", "#a6acb0", "#c9cfd3", "#e2e6e9", "#f2f4f6", "#fbfcfd"] },
+      "soft": { "role": "neutral", "displayName": "Soft Margin", "canonical": "#eff4f7", "tonalRamp": ["#364047", "#566570", "#7a8b97", "#a0b0bb", "#c3d0d8", "#dbe4ea", "#eff4f7", "#f8fafc"] },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#cfd8e3", "tonalRamp": ["#3c4757", "#5a687c", "#7c8ba1", "#a0aec1", "#bcc8d7", "#cfd8e3", "#e1e7ee", "#f1f4f8"] },
+      "ink": { "role": "neutral", "displayName": "Ballpoint Ink", "canonical": "#1d2f5a", "tonalRamp": ["#0b1228", "#12203f", "#1d2f5a", "#3a4d7a", "#5c6f9a", "#8896b8", "#b6c0d6", "#e3e7f0"] },
+      "body": { "role": "neutral", "displayName": "Body Ink", "canonical": "#2c3c63", "tonalRamp": ["#10182b", "#1c2742", "#2c3c63", "#47577f", "#68779b", "#929db8", "#bec5d6", "#e6e9f0"] },
+      "muted": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#52607e", "tonalRamp": ["#1d2433", "#333e55", "#52607e", "#6c7a98", "#8d99b2", "#b0b9cb", "#d3d8e2", "#eef0f5"] }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "Trip title in detail header and auth hero."
-      },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Auth card and page headings."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Day ticket heading."
-      },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Forms and descriptions."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Field labels, buttons, nav."
-      },
-      "mono": {
-        "displayName": "Mono",
-        "purpose": "Times, dates, counts, stubs, status."
-      }
+      "display": { "displayName": "Display (handwriting)", "purpose": "Trip titles on cover headers, auth hero, trip list title." },
+      "headline": { "displayName": "Headline (handwriting)", "purpose": "Open day heading, trip-card titles, form and account page titles." },
+      "title": { "displayName": "Title (Nunito Sans)", "purpose": "Item names on written lines." },
+      "body": { "displayName": "Body (Nunito Sans)", "purpose": "Descriptions and UI copy; margin notes use handwriting at 1.3rem." },
+      "label": { "displayName": "Label (Nunito Sans)", "purpose": "Nav, filters, field labels." },
+      "data": { "displayName": "Data (JetBrains Mono)", "purpose": "Times, costs, dates, counts, tabular numerals." }
     },
     "shadows": [
-      {
-        "name": "card",
-        "value": "0 4px 12px rgba(23, 35, 62, 0.1)",
-        "purpose": "Form cards, menus, suggestion lists."
-      },
-      {
-        "name": "modal",
-        "value": "0 24px 48px rgba(0, 0, 0, 0.2)",
-        "purpose": "Dialogs and sheets."
-      },
-      {
-        "name": "primary-button",
-        "value": "0 4px 14px rgba(23, 59, 155, 0.2)",
-        "purpose": "Soft blue lift under primary buttons."
-      }
+      { "name": "paper-card", "value": "0 1px 0 rgba(29,47,90,0.06), 0 6px 14px rgba(29,47,90,0.1)", "purpose": "Pages, form cards, trip books, menus." },
+      { "name": "cover", "value": "0 8px 18px rgba(10,64,60,0.28)", "purpose": "Teal cover headers and auth hero." },
+      { "name": "dialog", "value": "0 24px 48px rgba(11,42,46,0.25)", "purpose": "Modal card." },
+      { "name": "photo", "value": "0 3px 8px rgba(29,47,90,0.18)", "purpose": "Taped photo prints." }
     ],
     "motion": [
-      {
-        "name": "ease-out",
-        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Default for hover, press and modal transitions."
-      },
-      {
-        "name": "press",
-        "value": "transform: scale(0.96) on :active, 0.25s",
-        "purpose": "Button press feedback."
-      },
-      {
-        "name": "reduced-motion",
-        "value": "animation and transition durations 0.01ms",
-        "purpose": "prefers-reduced-motion override."
-      }
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "State transitions on nav, tabs, close buttons, dialog entrance." },
+      { "name": "reduced-motion", "value": "animation and transition duration 0.01ms; washi, stamp and photo tilts removed", "purpose": "Honoured globally under prefers-reduced-motion." }
     ],
     "breakpoints": [
-      {
-        "name": "narrow",
-        "value": "360px"
-      },
-      {
-        "name": "phone",
-        "value": "480px"
-      },
-      {
-        "name": "map-stack (container)",
-        "value": "560px"
-      },
-      {
-        "name": "map-stack (viewport fallback)",
-        "value": "720px"
-      },
-      {
-        "name": "tablet",
-        "value": "744px"
-      },
-      {
-        "name": "desktop",
-        "value": "992px"
-      }
+      { "name": "narrow", "value": "360px" },
+      { "name": "phone-lines", "value": "480px" },
+      { "name": "tablet", "value": "744px" },
+      { "name": "desktop-rail", "value": "992px" }
     ]
   },
   "components": [
@@ -172,106 +52,115 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Main action; ultramarine pill.",
-      "html": "<button class=\"ds-btn-primary\">Add activity</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border:0;border-radius:26px;background:#173b9b;color:#f8faff;font:700 15px Barlow,sans-serif;letter-spacing:.2px;box-shadow:0 4px 14px rgba(23,59,155,.2);cursor:pointer;transition:transform .25s cubic-bezier(.16,1,.3,1),background-color .25s}.ds-btn-primary:active{transform:scale(.96)}.ds-btn-primary:focus-visible{outline:2px solid #173b9b;outline-offset:2px}"
+      "description": "Main action: teal fill on the cover colour.",
+      "html": "<button class=\"ds-btn-primary\">Simpan</button>",
+      "css": ".ds-btn-primary { min-height: 52px; padding: 12px 24px; border: 0; border-radius: 0.4rem; background: var(--color-field, #0f5c57); color: var(--color-on-field, #f4fbf9); font: 800 15px 'Nunito Sans', system-ui, sans-serif; cursor: pointer; transition: transform .2s, background-color .2s; } .ds-btn-primary:hover { background: var(--color-field-deep, #0a403c); } .ds-btn-primary:active { transform: translateY(2px); } .ds-btn-primary:focus-visible { outline: 2px solid #0f5c57; outline-offset: 2px; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Supporting action on paper.",
-      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border:1px solid #ccd4e2;border-radius:26px;background:#f8faff;color:#17233e;font:700 15px Barlow,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.04);cursor:pointer}.ds-btn-secondary:active{transform:scale(.96)}.ds-btn-secondary:focus-visible{outline:2px solid #173b9b;outline-offset:2px}"
+      "description": "Secondary action: ink outline, transparent fill.",
+      "html": "<button class=\"ds-btn-secondary\">Batal</button>",
+      "css": ".ds-btn-secondary { min-height: 52px; padding: 12px 24px; border: 1.5px solid #1d2f5a; border-radius: 0.4rem; background: transparent; color: #1d2f5a; font: 700 15px 'Nunito Sans', system-ui, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: #eff4f7; } .ds-btn-secondary:focus-visible { outline: 2px solid #0f5c57; outline-offset: 2px; }"
     },
     {
-      "name": "Text Input",
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive confirm, always inside the confirmation dialog.",
+      "html": "<button class=\"ds-btn-danger\">Hapus</button>",
+      "css": ".ds-btn-danger { min-height: 44px; padding: 10px 20px; border: 0; border-radius: 0.4rem; background: #b3202f; color: #f4fbf9; font: 800 15px 'Nunito Sans', system-ui, sans-serif; cursor: pointer; } .ds-btn-danger:hover { background: #8f1a26; } .ds-btn-danger:focus-visible { outline: 2px solid #0f5c57; outline-offset: 2px; }"
+    },
+    {
+      "name": "Journal Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Standard field on pale ground.",
-      "html": "<input class=\"ds-input\" placeholder=\"Place\" />",
-      "css": ".ds-input{width:100%;min-height:52px;padding:12px;border:1px solid #ccd4e2;border-radius:8px;background:#eef2f8;color:#17233e;font:400 15px Barlow,sans-serif}.ds-input::placeholder{color:#536078}.ds-input:focus{border-color:#17233e;box-shadow:0 0 0 1px #17233e;outline:0}"
+      "description": "Ink-bordered white field with a yellow focus halo.",
+      "html": "<label class=\"ds-field\">Nama tempat<input class=\"ds-input\" placeholder=\"Pantai Kuta\" /></label>",
+      "css": ".ds-field { display: grid; gap: 8px; color: #2c3c63; font: 700 14px 'Nunito Sans', system-ui, sans-serif; } .ds-input { width: 100%; min-height: 52px; padding: 12px; border: 1.5px solid #1d2f5a; border-radius: 0.4rem; background: #fff; color: #1d2f5a; font: 400 15px 'Nunito Sans', system-ui, sans-serif; } .ds-input::placeholder { color: #52607e; } .ds-input:focus-visible { outline: 0; box-shadow: 0 0 0 3px #ffe66d; }"
+    },
+    {
+      "name": "Index Tabs",
+      "kind": "nav",
+      "refersTo": "journal-tab",
+      "description": "Day tabs with washi strips; selected tab merges into the page, today carries a bookmark.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab--coral\" role=\"tab\" aria-selected=\"true\"><span class=\"ds-tab-day\">Hari 1</span><span class=\"ds-tab-date\">12 Des</span></button><button class=\"ds-tab ds-tab--mustard\" role=\"tab\" aria-selected=\"false\"><span class=\"ds-tab-day\">Hari 2</span><span class=\"ds-tab-date\">13 Des</span></button><button class=\"ds-tab ds-tab--sky\" role=\"tab\" aria-selected=\"false\"><span class=\"ds-tab-day\">Hari 3</span><span class=\"ds-tab-date\">14 Des</span></button></div>",
+      "css": ".ds-tabs { display: flex; gap: .35rem; padding: .75rem .15rem 0; } .ds-tab { position: relative; display: grid; gap: .1rem; align-content: center; min-width: 5.5rem; min-height: 3.5rem; padding: .95rem .8rem .45rem; border: 1px solid #cfd8e3; border-bottom: 0; border-radius: .6rem .6rem 0 0; background: #eff4f7; color: #1d2f5a; text-align: left; cursor: pointer; } .ds-tab::before { content: ''; position: absolute; inset: 0 .5rem auto; height: .45rem; border-radius: 0 0 .25rem .25rem; background: #f08a75; } .ds-tab--mustard::before { background: #e8b93c; } .ds-tab--sky::before { background: #7fb8dc; } .ds-tab-day { font: 700 1.15rem/1 'Gaegu', 'Segoe Print', cursive; } .ds-tab-date { font-size: .75rem; color: #52607e; } .ds-tab[aria-selected='true'] { background: #fbfcfd; min-height: 4rem; margin-bottom: -1px; } .ds-tab:focus-visible { outline: 2px solid #0f5c57; outline-offset: 2px; }"
+    },
+    {
+      "name": "Journal Page Line",
+      "kind": "custom",
+      "refersTo": "journal-page",
+      "description": "A written line: mono time, title, handwriting margin note, cost, with the highlighted next line above it.",
+      "html": "<div class=\"ds-page\"><h3 class=\"ds-page-title\">Hari 1</h3><ul class=\"ds-lines\"><li class=\"ds-line\"><span class=\"ds-time\">09:00</span><div><h4><span class=\"ds-highlight\">Sarapan di Warung Mak Beng</span></h4><p class=\"ds-note\">datang pagi, antrean panjang</p><p class=\"ds-cost\">Rp 45.000</p></div></li><li class=\"ds-line\"><span class=\"ds-time\">11:30</span><div><h4>Pantai Sanur</h4><p class=\"ds-cost\">Rp 0</p></div></li></ul></div>",
+      "css": ".ds-page { position: relative; padding: 1.25rem 1rem 1.25rem 1.75rem; border: 1px solid #cfd8e3; border-radius: 0 .6rem .6rem .6rem; background: #fbfcfd radial-gradient(circle, rgba(29,47,90,.16) 1px, transparent 1.2px) 0 0 / 22px 22px; box-shadow: 0 1px 0 rgba(29,47,90,.06), 0 6px 14px rgba(29,47,90,.1); color: #1d2f5a; font-family: 'Nunito Sans', system-ui, sans-serif; } .ds-page::before { content: ''; position: absolute; inset: 0 auto 0 1rem; width: 2px; background: rgba(240,138,117,.55); } .ds-page-title { margin: 0 0 .5rem; font: 700 2.2rem/1.05 'Gaegu', 'Segoe Print', cursive; } .ds-lines { list-style: none; margin: 0; padding: 0; } .ds-line { display: grid; grid-template-columns: 4.5rem minmax(0,1fr); gap: .9rem; padding: .9rem 0; border-bottom: 1px dashed #cfd8e3; } .ds-time { font: 700 .95rem 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; } .ds-line h4 { margin: 0 0 .2rem; font-size: 1.1rem; } .ds-highlight { background: linear-gradient(transparent 40%, #ffe66d 40%); padding: 0 .15em; } .ds-note { margin: 0 0 .25rem; font: 400 1.3rem/1.15 'Gaegu', 'Segoe Print', cursive; color: #2c3c63; } .ds-cost { margin: 0; font: 400 .875rem 'JetBrains Mono', ui-monospace, monospace; color: #52607e; }"
+    },
+    {
+      "name": "Cover Header",
+      "kind": "custom",
+      "refersTo": "cover-header",
+      "description": "Teal bookcloth header with stitched dashed inner border, handwritten trip title and stamp role badge.",
+      "html": "<header class=\"ds-cover\"><span class=\"ds-role\">Owner</span><h1>Liburan Bali</h1><p>12 - 16 Des 2026</p></header>",
+      "css": ".ds-cover { position: relative; padding: 1rem 1.5rem 1.5rem; color: #f4fbf9; background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 6px), #0f5c57; border-radius: 0 0 1.25rem 1.25rem; box-shadow: 0 8px 18px rgba(10,64,60,.28); font-family: 'Nunito Sans', system-ui, sans-serif; } .ds-cover::after { content: ''; position: absolute; inset: .55rem; border: 1.5px dashed rgba(244,251,249,.35); border-radius: .85rem; pointer-events: none; } .ds-cover h1 { margin: .5rem 0 .25rem; font: 700 3rem/1 'Gaegu', 'Segoe Print', cursive; } .ds-cover p { margin: 0; opacity: .9; } .ds-role { display: inline-block; border: 2px solid #ffe66d; color: #ffe66d; border-radius: .25rem; padding: .05rem .5rem; font: 800 .75rem 'Nunito Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-2deg); }"
+    },
+    {
+      "name": "Trip Book Card",
+      "kind": "card",
+      "refersTo": "form-card",
+      "description": "Trip list item: teal spine, taped photo, handwritten title, mono dates.",
+      "html": "<article class=\"ds-book\"><div class=\"ds-photo\"><i class=\"ds-washi\"></i><div class=\"ds-initial\">B</div></div><div><span class=\"ds-status\">Sedang berlangsung</span><h2>Liburan Bali</h2><p class=\"ds-date\">12 - 16 Des 2026</p></div></article>",
+      "css": ".ds-book { position: relative; display: grid; grid-template-columns: 7.5rem minmax(0,1fr); gap: 1rem; padding: 1rem 1rem 1rem 1.75rem; background: #fbfcfd radial-gradient(circle, rgba(29,47,90,.16) 1px, transparent 1.2px) 0 0 / 22px 22px; border: 1px solid #cfd8e3; border-radius: .25rem .75rem .75rem .25rem; box-shadow: 0 1px 0 rgba(29,47,90,.06), 0 6px 14px rgba(29,47,90,.1); color: #1d2f5a; font-family: 'Nunito Sans', sans-serif; } .ds-book::before { content: ''; position: absolute; inset: 0 auto 0 0; width: .9rem; border-radius: .25rem 0 0 .25rem; background: repeating-linear-gradient(180deg, transparent 0 14px, rgba(244,251,249,.55) 14px 20px), #0f5c57; } .ds-photo { position: relative; padding: .35rem .35rem 1.1rem; background: #fff; border: 1px solid #cfd8e3; box-shadow: 0 3px 8px rgba(29,47,90,.18); transform: rotate(-1.5deg); } .ds-washi { position: absolute; top: -.5rem; left: 50%; margin-left: -2.25rem; width: 4.5rem; height: 1.1rem; background: #f08a75; opacity: .88; } .ds-initial { display: grid; place-items: center; aspect-ratio: 1; background: #0f5c57; color: #f4fbf9; font: 700 3rem 'Gaegu', cursive; } .ds-status { background: linear-gradient(transparent 40%, #ffe66d 40%); padding: .1rem .4rem; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; } .ds-book h2 { margin: .3rem 0; font: 700 1.9rem/1.05 'Gaegu', cursive; } .ds-date { margin: 0; font: 400 .875rem 'JetBrains Mono', monospace; }"
+    },
+    {
+      "name": "Stamp",
+      "kind": "chip",
+      "refersTo": "stamp",
+      "description": "Rubber-stamp state mark (Selesai, Dibatalkan).",
+      "html": "<span class=\"ds-stamp\">Selesai</span>",
+      "css": ".ds-stamp { display: inline-block; border: 2px solid #b43e1b; color: #b43e1b; border-radius: .25rem; padding: .05rem .5rem; font: 700 .75rem 'Nunito Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-2deg); }"
     },
     {
       "name": "Filter Chip",
       "kind": "chip",
       "refersTo": "button-secondary",
-      "description": "Pill filter; selected fills ultramarine.",
-      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Ongoing <span>1</span></button>",
-      "css": ".ds-chip{min-height:44px;padding:8px 14px;border:1px solid #ccd4e2;border-radius:999px;background:#f8faff;color:#17233e;font:600 15px Barlow,sans-serif}.ds-chip span{margin-left:4px;font-family:'Roboto Mono',monospace}.ds-chip[aria-pressed='true']{background:#173b9b;border-color:#173b9b;color:#fff}.ds-chip:focus-visible{outline:2px solid #173b9b;outline-offset:2px}"
-    },
-    {
-      "name": "Day Ticket",
-      "kind": "card",
-      "refersTo": "day-ticket",
-      "description": "Itinerary day: full hairline border, dashed stub carrying countdown, date and count; today stub is amber.",
-      "html": "<div class=\"ds-ticket\"><div class=\"ds-ticket-head\"><strong>Day 2</strong><span>Kyoto</span></div><div class=\"ds-ticket-stub\"><strong>D-3</strong><span>12 Mar</span><span>4 items</span></div></div><div class=\"ds-ticket ds-today-ticket\" style=\"margin-top:8px\"><div class=\"ds-ticket-head\"><strong>Day 1</strong><span>Osaka</span></div><div class=\"ds-ticket-stub\"><strong>Today</strong><span>9 Mar</span><span>3 items</span></div></div>",
-      "css": ".ds-ticket{display:grid;grid-template-columns:minmax(0,1fr) 116px;min-height:96px;background:#f8faff;border:1px solid #ccd4e2;color:#17233e}.ds-ticket-head{display:grid;align-content:center;gap:.3rem;padding:1rem}.ds-ticket-head strong{font:700 1.35rem 'Barlow Condensed',sans-serif}.ds-ticket-stub{display:grid;align-content:center;gap:.25rem;padding:.75rem;border-left:1px dashed #536078;font:.75rem 'Roboto Mono',monospace;font-variant-numeric:tabular-nums}.ds-ticket-stub strong{font-size:1.15rem;line-height:1.1}.ds-today-ticket .ds-ticket-stub{background:#f5bd45;color:#17233e}"
-    },
-    {
-      "name": "Today Strip",
-      "kind": "custom",
-      "refersTo": "today-label",
-      "description": "Next activity band with amber edge and label.",
-      "html": "<div class=\"ds-today\"><span class=\"ds-today-label\">Today</span><div><time>09:30</time><span>Fushimi Inari</span></div></div>",
-      "css": ".ds-today{display:flex;gap:1rem;align-items:flex-start;padding:1rem 1.25rem;border-left:6px solid #f5bd45;background:#f8faff;color:#17233e}.ds-today-label{padding:.3rem .55rem;background:#f5bd45;color:#17233e;font-weight:700}.ds-today time{display:block;font-family:'Roboto Mono',monospace;font-variant-numeric:tabular-nums}"
-    },
-    {
-      "name": "Bottom Nav Link",
-      "kind": "nav",
-      "refersTo": "shell-nav-link-active",
-      "description": "Field bar; active link inverts to white.",
-      "html": "<nav class=\"ds-nav\"><a>Trips</a><a class=\"active\">New</a></nav>",
-      "css": ".ds-nav{display:flex;padding:6px 8px;background:#173b9b}.ds-nav a{flex:1;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:8px;color:#fff;font:600 .75rem Barlow,sans-serif}.ds-nav a:hover{background:#294da9}.ds-nav a.active{background:#fff;color:#173b9b}.ds-nav a:focus-visible{outline:2px solid #fff;outline-offset:2px}"
+      "description": "Trip list filter: ink outline pill, highlighter yellow when selected.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Akan datang <span>3</span></button>",
+      "css": ".ds-chip { min-height: 44px; padding: 8px 14px; border: 1.5px solid #1d2f5a; border-radius: 999px; background: transparent; color: #1d2f5a; font: 700 14px 'Nunito Sans', sans-serif; cursor: pointer; } .ds-chip[aria-pressed='true'] { background: #ffe66d; box-shadow: 0 2px 0 #1d2f5a; } .ds-chip span { margin-left: 4px; font-family: 'JetBrains Mono', monospace; } .ds-chip:focus-visible { outline: 2px solid #0f5c57; outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "The Trip Ticket",
-    "overview": "A trip is a set of tickets. Chrome (the bottom nav on phones, the left rail at 992px and up, the trip header, the auth hero) is a committed ultramarine field. The work surface is cool thermal-white paper (#f8faff) sitting on a pale blue-grey ground. Each itinerary day and each trip in the list is a ticket with a dashed tear-off stub on the right that carries real data in monospace; a day ticket's state (countdown, amber for today) lives on the stub, not on a border stripe. Amber (#f5bd45) marks \"now\" and appears only as a field, never as text on white.",
+    "northStar": "Jurnal Lapangan (the field journal)",
+    "overview": "A trip is a notebook you carry. A saturated teal bookcloth cover owns the chrome (shell rail or bottom bar, page headers). Inside, pages are cool white with a faint ballpoint-blue dot grid, never cream. Each day is a page reached by an index tab in a washi-tape colour; items are written lines with mono times; \"now\" is a yellow highlighter stroke; a small bookmark ribbon marks today. Photos and form cards are taped in with a washi strip and a slight fixed tilt.\n\nThe world dresses standard controls and never replaces them: buttons, inputs, selects, menus and dialogs behave as expected, with 44px minimum targets and a visible 2px focus ring. Handwriting is reserved for trip titles, day headings and margin notes; all UI and data stay in a plain humanist sans, with tabular mono for times and costs.\n\nDensity is calm and phone-first: a 760px reading column on mobile and tablet, a 1180px notebook-plus-map layout on desktop with a fixed teal left rail.",
     "keyCharacteristics": [
-      "Ultramarine field owns navigation and headers; paper owns content.",
-      "Day tickets: full 1px hairline border, no accent stripe; state lives on the stub (dashed 1px divider in muted, mono countdown, date and count; amber fill for today, pale ground for past).",
-      "Condensed grotesk (Barlow Condensed) for headings, Barlow for UI, Roboto Mono tabular for times, counts, dates, status.",
-      "44px minimum touch targets everywhere; 2px ultramarine focus ring with 2px offset (white on field).",
-      "Reduced motion collapses all animation and transition to near-zero."
+      "Teal cover (field) carries 30-60% of chrome; pages stay cool white with a dot grid.",
+      "Ballpoint-blue ink (ink, body, muted) for all text; no pure black.",
+      "Four washi colours identify days and avatars; highlighter yellow marks now; stamp red-orange marks state; true red is destructive only.",
+      "Tilt is fixed and small (washi -1.5deg to 3deg, photos -1.5deg, stamps -2deg) and removed under reduced motion.",
+      "Hairline paper shadow on cards; depth stays shallow."
     ],
     "rules": [
-      {
-        "name": "The Amber Is A Field Rule",
-        "body": "Amber is a fill or an edge with ink on it, never text on paper.",
-        "section": "colors"
-      },
-      {
-        "name": "The Red Is Reserved Rule",
-        "body": "Danger red means destructive or error. It does not decorate.",
-        "section": "colors"
-      },
-      {
-        "name": "The Mono For Data Rule",
-        "body": "Times, dates, counts and countdowns are monospace tabular; prose never is.",
-        "section": "typography"
-      },
-      {
-        "name": "The Hairline Before Shadow Rule",
-        "body": "Separate with a 1px hairline first; reach for a shadow only for floating layers (menus, dialogs, sheets).",
-        "section": "elevation"
-      }
+      { "name": "The Highlighter Rule", "body": "Yellow means \"now\" or \"selected\" and nothing else. If it is not marking the present, it is not yellow.", "section": "colors" },
+      { "name": "The Stamp-Ink Rule", "body": "Red-orange is for state stamps and the today bookmark. Destructive is true red. The two never swap.", "section": "colors" },
+      { "name": "The Cool Paper Rule", "body": "Pages are cool white with a dot grid, never cream or tinted warm.", "section": "colors" },
+      { "name": "The Pen-And-Print Rule", "body": "Handwriting names things; Nunito Sans operates them; mono counts them. Never set body, buttons, labels or errors in handwriting.", "section": "typography" },
+      { "name": "The Paper-Stack Rule", "body": "Depth comes from hairline borders and a single soft shadow; nothing floats higher than a dialog.", "section": "elevation" }
     ],
     "dos": [
-      "Do keep chrome in ultramarine (#173b9b) and content on paper (#f8faff) with hairline (#ccd4e2) borders.",
-      "Do set times, dates and counts in Roboto Mono tabular.",
-      "Do use amber only as a fill or edge with ink text, and only for \"now\" (Today strip, Today label, today's ticket stub).",
-      "Do put a day's state on its stub (countdown, amber or pale fill), keeping the ticket border a plain hairline.",
-      "Do give every control a 44px minimum target and keep the 2px focus ring (white on field).",
-      "Do use `cubic-bezier(0.16, 1, 0.3, 1)` for transitions and honor `prefers-reduced-motion`."
+      "Do keep the teal cover for chrome and headers and cool white dotted paper for content.",
+      "Do use handwriting only for trip titles, day headings, cover brand and margin notes.",
+      "Do put times, costs and dates in JetBrains Mono with tabular numerals.",
+      "Do mark now with the yellow highlighter and state with the red-orange stamp.",
+      "Do keep tilts fixed and small (max 3deg on tape, 1.5deg on photos) and remove them under prefers-reduced-motion.",
+      "Do confirm every destructive or session-ending action in the dialog.",
+      "Do keep 44px minimum targets and the visible 2px focus ring."
     ],
     "donts": [
-      "Don't use red for anything but destructive and error states.",
-      "Don't put amber text on white or paper.",
-      "Don't turn buttons, tabs or inputs into ticket shapes; the ticket motif stays in containers.",
-      "Don't lay trips out as a destination gallery or a generic card accordion.",
-      "Don't add an uppercase eyebrow/kicker label to new surfaces.",
-      "Don't put an accent stripe on a ticket edge; state belongs on the stub."
+      "Don't use cream or warm paper; pages are cool white.",
+      "Don't return to the ticket/perforation look, the listing-grid card layout, or a generic card accordion.",
+      "Don't use red-orange for destructive actions or true red for state stamps.",
+      "Don't set UI text, buttons or errors in the handwriting face.",
+      "Don't let a decorative device replace a standard control."
     ]
   }
 }
