@@ -1,6 +1,6 @@
 GOLANGCI_LINT ?= $(shell command -v golangci-lint 2>/dev/null || echo "$$(go env GOPATH)/bin/golangci-lint")
 
-.PHONY: lint lint-install run debug hook-install
+.PHONY: lint test lint-install run debug hook-install
 
 lint:
 	@echo "Running golangci-lint..."
@@ -10,6 +10,9 @@ lint:
 	fi
 	@$(GOLANGCI_LINT) run --config .golangci.yml --timeout=5m ./...
 	@echo "golangci-lint passed."
+
+test:
+	@go build ./... && go vet ./... && go test -race -count=1 ./...
 
 lint-install:
 	@go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest

@@ -1,32 +1,21 @@
-#
-# Frontend Dockerfile
-# Builds the production-ready Vite bundle and serves it via Nginx.
-#
+# syntax=docker/dockerfile:1
 
-# 1) Build the React/Vite application
-FROM node:24-alpine AS builder
-
+# 1) Build the Vite bundle. The output is platform-independent JavaScript, so it
+#    builds natively without QEMU.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
-
-# Install dependencies first (leveraging Docker layer caching)
 COPY package.json package-lock.json ./
-RUN npm ci
-
-# Copy the remaining source files and build the app
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-# 2) Serve the compiled assets with Nginx
-FROM nginx:alpine AS runner
-
-WORKDIR /usr/share/nginx/html
-
-# Copy custom Nginx config that supports client-side routing
+# 2) Serve it with nginx. API URL and Google keys are not baked in: the container
+#    writes env-config.js from its environment at start (see docker/40-env-config.sh).
+FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Copy built assets from the builder stage
-COPY --from=builder /app/dist ./
-
+COPY docker/40-env-config.sh /docker-entrypoint.d/40-env-config.sh
+RUN chmod +x /docker-entrypoint.d/40-env-config.sh
+COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
