@@ -166,46 +166,8 @@ func (s *TripService) UpdateTrip(ctx context.Context, userId, tripId string, req
 		return dto.TripDetailResponse{}, serviceshared.ErrAccessDenied
 	}
 
-	if req.Title != "" {
-		trip.Title = strings.TrimSpace(req.Title)
-	}
-	if req.Destination != "" {
-		trip.Destination = new(strings.TrimSpace(req.Destination))
-	}
-	if req.Status != "" {
-		trip.Status = strings.TrimSpace(req.Status)
-	}
-	if req.Timezone != "" {
-		tz := strings.TrimSpace(req.Timezone)
-		if _, err := time.LoadLocation(tz); err != nil {
-			return dto.TripDetailResponse{}, ErrInvalidTimezone
-		}
-		trip.Timezone = tz
-	}
-	if req.CurrencyCode != "" {
-		cc := strings.TrimSpace(strings.ToUpper(req.CurrencyCode))
-		if !isValidCurrencyCode(cc) {
-			return dto.TripDetailResponse{}, ErrInvalidCurrency
-		}
-		trip.CurrencyCode = cc
-	}
-	if req.StartDate != "" {
-		t, err := serviceshared.ParseDate(req.StartDate)
-		if err != nil {
-			return dto.TripDetailResponse{}, err
-		}
-		trip.StartDate = &t
-	}
-	if req.EndDate != "" {
-		t, err := serviceshared.ParseDate(req.EndDate)
-		if err != nil {
-			return dto.TripDetailResponse{}, err
-		}
-		trip.EndDate = &t
-	}
-
-	if trip.StartDate != nil && trip.EndDate != nil && trip.EndDate.Before(*trip.StartDate) {
-		return dto.TripDetailResponse{}, ErrInvalidDateRange
+	if err := applyTripUpdate(&trip, req); err != nil {
+		return dto.TripDetailResponse{}, err
 	}
 
 	trip.UpdatedBy = userId
@@ -220,20 +182,8 @@ func (s *TripService) UpdateTrip(ctx context.Context, userId, tripId string, req
 		return dto.TripDetailResponse{}, err
 	}
 	daySyncPlan := buildItineraryDaySyncPlan(trip, userId, time.Now(), days)
-	for _, day := range daySyncPlan.Update {
-		if err := s.dayRepo.Update(ctx, day); err != nil {
-			return dto.TripDetailResponse{}, err
-		}
-	}
-	for _, day := range daySyncPlan.Create {
-		if err := s.dayRepo.Store(ctx, day); err != nil {
-			return dto.TripDetailResponse{}, err
-		}
-	}
-	for _, day := range daySyncPlan.Delete {
-		if err := s.dayRepo.SoftDelete(ctx, day.Id, userId); err != nil {
-			return dto.TripDetailResponse{}, err
-		}
+	if err := s.applyItineraryDaySyncPlan(ctx, userId, daySyncPlan); err != nil {
+		return dto.TripDetailResponse{}, err
 	}
 	if len(daySyncPlan.Update) > 0 || len(daySyncPlan.Create) > 0 || len(daySyncPlan.Delete) > 0 {
 		members, days, itemsByDay, err = s.loadTripRelations(ctx, tripId)
@@ -243,6 +193,75 @@ func (s *TripService) UpdateTrip(ctx context.Context, userId, tripId string, req
 	}
 
 	return applyTripAccessMetadata(tripToDetail(trip, members, s.loadUsersByID(ctx, members), days, itemsByDay), member), nil
+}
+
+func applyTripUpdate(trip *domaintrip.Trip, req dto.UpdateTripRequest) error {
+	if req.Title != "" {
+		trip.Title = strings.TrimSpace(req.Title)
+	}
+	if req.Destination != "" {
+		trip.Destination = new(strings.TrimSpace(req.Destination))
+	}
+	if req.Status != "" {
+		trip.Status = strings.TrimSpace(req.Status)
+	}
+	if req.Timezone != "" {
+		tz := strings.TrimSpace(req.Timezone)
+		if _, err := time.LoadLocation(tz); err != nil {
+			return ErrInvalidTimezone
+		}
+		trip.Timezone = tz
+	}
+	if req.CurrencyCode != "" {
+		cc := strings.TrimSpace(strings.ToUpper(req.CurrencyCode))
+		if !isValidCurrencyCode(cc) {
+			return ErrInvalidCurrency
+		}
+		trip.CurrencyCode = cc
+	}
+	return applyTripDateUpdate(trip, req.StartDate, req.EndDate)
+}
+
+func applyTripDateUpdate(trip *domaintrip.Trip, startDate, endDate string) error {
+	if startDate != "" {
+		t, err := serviceshared.ParseDate(startDate)
+		if err != nil {
+			return err
+		}
+		trip.StartDate = &t
+	}
+	if endDate != "" {
+		t, err := serviceshared.ParseDate(endDate)
+		if err != nil {
+			return err
+		}
+		trip.EndDate = &t
+	}
+
+	if trip.StartDate != nil && trip.EndDate != nil && trip.EndDate.Before(*trip.StartDate) {
+		return ErrInvalidDateRange
+	}
+	return nil
+}
+
+func (s *TripService) applyItineraryDaySyncPlan(ctx context.Context, userId string, plan itineraryDaySyncPlan) error {
+	for _, day := range plan.Update {
+		if err := s.dayRepo.Update(ctx, day); err != nil {
+			return err
+		}
+	}
+	for _, day := range plan.Create {
+		if err := s.dayRepo.Store(ctx, day); err != nil {
+			return err
+		}
+	}
+	for _, day := range plan.Delete {
+		if err := s.dayRepo.SoftDelete(ctx, day.Id, userId); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (s *TripService) DeleteTrip(ctx context.Context, userId, tripId string) error {

@@ -58,7 +58,7 @@
 .trip-header-actions a, .trip-header-actions button, .trip-header-members a, .avatar-stack { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; background: transparent; border: 0; }
 .trip-meta-strip { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .8rem 1.25rem; border-block: 1px solid var(--color-hairline); }
 .trip-detail-layout, .trip-members { padding: .5rem 1.25rem 1.25rem; }
-.trip-member { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; }
+.trip-member { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; padding: .75rem; margin-top: .5rem; border: 1.5px solid var(--color-hairline); border-radius: .5rem; background: #fff; flex-wrap: wrap; }
 .trip-member small { display: block; }
 .trip-member button, .trip-settings-heading button, .dialog-card > button { min-height: 44px; }
 .trip-map-column { margin-top: 1rem; }
@@ -164,18 +164,17 @@
   text-decoration: underline;
 }
 
-.weather-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  display: flex;
+.weather-sheet-backdrop[open] {
   align-items: flex-end;
-  justify-content: center;
-  padding: 16px;
+}
+
+.weather-sheet-backdrop::backdrop {
   background: rgba(15, 23, 42, 0.46);
 }
 
 .weather-sheet {
+  position: relative;
+  z-index: 1;
   width: min(100%, 480px);
   max-height: min(80vh, 560px);
   overflow: auto;
@@ -270,7 +269,7 @@
 }
 
 @media (min-width: 600px) {
-  .weather-sheet-backdrop {
+  .weather-sheet-backdrop[open] {
     align-items: center;
   }
 
@@ -295,7 +294,6 @@
 
 /* ===== Jurnal Lapangan: trip detail ===== */
 .trip-header-actions, .trip-header-members, .trip-timeline-heading, .trip-settings-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.trip-header-actions a, .trip-header-actions button, .trip-header-members a, .avatar-stack { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; background: transparent; border: 0; }
 .trip-detail-header { position: relative; margin: 0 -1rem; padding: 1rem 1.5rem 1.5rem; color: var(--color-on-field); background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 6px), var(--color-field); border-radius: 0 0 1.25rem 1.25rem; box-shadow: 0 8px 18px rgba(10, 64, 60, .28); }
 .trip-detail-header::after { content: ''; position: absolute; inset: .55rem .55rem .55rem .55rem; border: 1.5px dashed rgba(244, 251, 249, .35); border-radius: .85rem; pointer-events: none; }
 .trip-detail-header h1 { margin: .5rem 0 .25rem; font: 700 clamp(2.4rem, 9vw, 3.75rem)/1 var(--font-handwriting); letter-spacing: .01em; min-width: 0; overflow-wrap: anywhere; }
@@ -318,7 +316,7 @@
 
 .journal { display: grid; gap: 0; min-width: 0; }
 .journal-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.journal-tabs { display: flex; gap: .35rem; overflow-x: auto; padding: .75rem .15rem 0; scroll-snap-type: x proximity; scrollbar-width: none; }
+.journal-tabs { display: flex; gap: .35rem; overflow-x: auto; padding: .75rem .15rem 0; scroll-snap-type: x proximity; scrollbar-width: none; padding-top: .25rem; }
 .journal-tabs::-webkit-scrollbar { display: none; }
 .journal-tab { position: relative; flex: 0 0 auto; display: grid; gap: .1rem; align-content: center; min-width: 5.5rem; min-height: 3.5rem; padding: .95rem .8rem .45rem; border: 1px solid var(--color-hairline); border-bottom: 0; border-radius: .6rem .6rem 0 0; background: var(--color-soft); color: var(--color-ink); text-align: left; scroll-snap-align: start; }
 .journal-tab::before { content: ''; position: absolute; inset: 0 .5rem auto; height: .45rem; border-radius: 0 0 .25rem .25rem; background: var(--washi-coral); }
@@ -351,8 +349,8 @@
 .journal-menu-list a, .journal-menu-list button { display: flex; align-items: center; min-height: 44px; width: 100%; padding: 0 .75rem; border: 0; background: transparent; color: var(--color-ink); text-align: left; text-decoration: none; }
 .journal-menu-list .journal-delete { border-top: 1px solid var(--color-hairline); color: var(--color-danger); }
 .journal-empty { margin: 1rem 0; font: 400 1.4rem var(--font-handwriting); color: var(--color-muted); }
-.trip-detail-layout .journal-add { display: inline-flex; align-items: center; min-height: 44px; margin-top: 1rem; padding: .5rem 1.25rem; border: 2px dashed var(--color-action); border-radius: .5rem; color: var(--color-action); text-decoration: none; font-weight: 800; }
-.trip-timeline-heading h2 { font: 700 1.5rem var(--font-handwriting); }
+.trip-detail-layout .journal-add { display: inline-flex; align-items: center; min-height: 44px; margin-top: 1rem; padding: .5rem 1.25rem; border: 2px dashed var(--color-action); border-radius: .5rem; color: var(--color-action); text-decoration: none; font-weight: 800; margin: 0 0 .75rem; }
+.trip-timeline-heading h2 { font: 700 1.5rem var(--font-handwriting); margin: .25rem 0 0; }
 .trip-timeline-heading a { min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 480px) {
   .journal-line { grid-template-columns: 3.6rem minmax(0, 1fr); }
@@ -364,21 +362,17 @@
 .journal-page-kicker .highlight { background: var(--color-now); padding: .1rem .4rem; }
 
 .trip-timeline-heading { margin-bottom: 0; }
-.trip-timeline-heading h2 { margin: .25rem 0 0; }
-.journal-tabs { padding-top: .25rem; }
-.trip-detail-layout .journal-add { margin: 0 0 .75rem; }
 .journal-page h3 .highlight { padding: 0 .3rem; }
 
 /* trip settings: tappable action rows */
-.settings-row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 48px; margin-top: .5rem; padding: 0 1rem; border: 1.5px solid var(--color-hairline); border-radius: .5rem; background: #fff; color: var(--color-ink); font: 800 1rem/1 inherit; text-decoration: none; text-align: left; cursor: pointer; }
+.settings-row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 48px; margin-top: .5rem; padding: 0 1rem; border: 1.5px solid var(--color-hairline); border-radius: .5rem; background: #fff; color: var(--color-ink); text-decoration: none; text-align: left; cursor: pointer; }
 .settings-row svg { color: var(--color-action); flex: none; }
 .settings-row:hover { border-color: var(--color-action); }
 .settings-row--danger, .settings-row--danger svg { color: var(--color-danger); }
 .settings-row--danger { border-color: var(--color-danger); }
 
 /* small outlined actions (member rows, weather retry) */
-.chip-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 .85rem; border: 1.5px solid var(--color-action); border-radius: .4rem; background: #fff; color: var(--color-action); font: 800 .9rem/1 inherit; text-decoration: none; cursor: pointer; }
+.chip-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 .85rem; border: 1.5px solid var(--color-action); border-radius: .4rem; background: #fff; color: var(--color-action); text-decoration: none; cursor: pointer; }
 .chip-action--danger { border-color: var(--color-danger); color: var(--color-danger); }
-.trip-member { padding: .75rem; margin-top: .5rem; border: 1.5px solid var(--color-hairline); border-radius: .5rem; background: #fff; flex-wrap: wrap; }
 .trip-member-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
 .trip-members > h2 { font: 700 1.6rem/1.1 var(--font-handwriting); }

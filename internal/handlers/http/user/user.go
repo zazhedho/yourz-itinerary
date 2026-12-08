@@ -32,7 +32,15 @@ import (
 	"yourz-itinerary/utils"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
+)
+
+const (
+	publicRegistrationDisabled      = "Public registration is currently disabled."
+	registrationOTPNotConfigured    = "registration OTP service is not configured"
+	renewSessionFailed              = "Failed to renew login session"
+	passwordResetEmailNotConfigured = "password reset email service is not configured"
 )
 
 type HandlerUser struct {
@@ -46,25 +54,27 @@ type HandlerUser struct {
 	ResetService     interfacereset.ServicePasswordResetInterface
 }
 
-func NewUserHandler(
-	s interfaceuser.ServiceUserInterface,
-	blacklistRepo interfaceauth.RepoAuthInterface,
-	sessionSvc interfacesession.ServiceSessionInterface,
-	limiter security.LoginLimiter,
-	auditService interfaceaudit.ServiceAuditInterface,
-	appConfigService interfaceappconfig.ServiceAppConfigInterface,
-	otpService interfaceotp.ServiceOTPInterface,
-	resetService interfacereset.ServicePasswordResetInterface,
-) *HandlerUser {
+// Dependencies are the optional collaborators of HandlerUser; nil ones disable the matching feature.
+type Dependencies struct {
+	BlacklistRepo    interfaceauth.RepoAuthInterface
+	SessionSvc       interfacesession.ServiceSessionInterface
+	LoginLimiter     security.LoginLimiter
+	AuditService     interfaceaudit.ServiceAuditInterface
+	AppConfigService interfaceappconfig.ServiceAppConfigInterface
+	OTPService       interfaceotp.ServiceOTPInterface
+	ResetService     interfacereset.ServicePasswordResetInterface
+}
+
+func NewUserHandler(s interfaceuser.ServiceUserInterface, deps Dependencies) *HandlerUser {
 	return &HandlerUser{
 		Service:          s,
-		BlacklistRepo:    blacklistRepo,
-		SessionSvc:       sessionSvc,
-		LoginLimiter:     limiter,
-		AuditService:     auditService,
-		AppConfigService: appConfigService,
-		OTPService:       otpService,
-		ResetService:     resetService,
+		BlacklistRepo:    deps.BlacklistRepo,
+		SessionSvc:       deps.SessionSvc,
+		LoginLimiter:     deps.LoginLimiter,
+		AuditService:     deps.AuditService,
+		AppConfigService: deps.AppConfigService,
+		OTPService:       deps.OTPService,
+		ResetService:     deps.ResetService,
 	}
 }
 
@@ -82,7 +92,7 @@ func (h *HandlerUser) Register(ctx *gin.Context) {
 		return
 	}
 	if !registerEnabled {
-		res := response.Forbidden(logId, "Public registration is currently disabled.")
+		res := response.Forbidden(logId, publicRegistrationDisabled)
 		ctx.JSON(http.StatusForbidden, res)
 		return
 	}
@@ -113,7 +123,7 @@ func (h *HandlerUser) Register(ctx *gin.Context) {
 		}
 		if h.OTPService == nil {
 			res := response.Response(http.StatusServiceUnavailable, messages.MsgSomethingWrong, logId, nil)
-			res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: "registration OTP service is not configured"}
+			res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: registrationOTPNotConfigured}
 			ctx.JSON(http.StatusServiceUnavailable, res)
 			return
 		}
@@ -135,7 +145,7 @@ func (h *HandlerUser) Register(ctx *gin.Context) {
 			}
 			if errors.Is(err, serviceotp.ErrOTPNotConfigured) {
 				statusCode = http.StatusServiceUnavailable
-				message = "registration OTP service is not configured"
+				message = registrationOTPNotConfigured
 			}
 			res := response.Response(statusCode, messages.MsgSomethingWrong, logId, nil)
 			res.Error = response.Errors{Code: statusCode, Message: message}
@@ -215,82 +225,18 @@ func (h *HandlerUser) GetRegisterStatus(ctx *gin.Context) {
 }
 
 func (h *HandlerUser) SendRegisterOTP(ctx *gin.Context) {
-	var req dto.SendRegisterOTPRequest
 	logId := utils.GenerateLogId(ctx)
 	logPrefix := "[UserHandler][SendRegisterOTP]"
 	reqCtx := ctx.Request.Context()
 
-	registerEnabled, err := h.isRuntimeConfigEnabled(reqCtx, utils.GetEnv("CONFIG_PUBLIC_REGISTRATION", defaultConfigPublicRegistrationEnabled), true)
-	if err != nil {
-		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Config check ERROR: %s;", logPrefix, err.Error()))
-		res := response.InternalServerError(logId)
-		ctx.JSON(http.StatusInternalServerError, res)
-		return
-	}
-	if !registerEnabled {
-		res := response.Forbidden(logId, "Public registration is currently disabled.")
-		ctx.JSON(http.StatusForbidden, res)
+	req, ok := h.prepareRegisterOTPRequest(ctx, reqCtx, logId, logPrefix)
+	if !ok {
 		return
 	}
 
-	if err := ctx.BindJSON(&req); err != nil {
-		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; BindJSON ERROR: %s;", logPrefix, err.Error()))
-		res := response.Response(http.StatusBadRequest, messages.InvalidRequest, logId, nil)
-		res.Error = utils.ValidateError(err, reflect.TypeOf(req), "json")
-		ctx.JSON(http.StatusBadRequest, res)
+	normalizedEmail, ok := h.validateRegisterOTPContact(ctx, reqCtx, req, logId, logPrefix)
+	if !ok {
 		return
-	}
-
-	otpEnabled, err := h.isRuntimeConfigEnabled(reqCtx, utils.GetEnv("CONFIG_REGISTER_OTP", defaultConfigRegisterOTPEnabled), false)
-	if err != nil {
-		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Config check ERROR: %s;", logPrefix, err.Error()))
-		res := response.InternalServerError(logId)
-		ctx.JSON(http.StatusInternalServerError, res)
-		return
-	}
-	if !otpEnabled {
-		res := response.Response(http.StatusBadRequest, messages.MsgSomethingWrong, logId, nil)
-		res.Error = response.Errors{Code: http.StatusBadRequest, Message: "registration OTP is disabled"}
-		ctx.JSON(http.StatusBadRequest, res)
-		return
-	}
-	if h.OTPService == nil {
-		res := response.Response(http.StatusServiceUnavailable, messages.MsgSomethingWrong, logId, nil)
-		res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: "registration OTP service is not configured"}
-		ctx.JSON(http.StatusServiceUnavailable, res)
-		return
-	}
-
-	normalizedEmail := utils.SanitizeEmail(req.Email)
-	data, err := h.Service.GetUserByEmail(reqCtx, normalizedEmail)
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.GetUserByEmail; Error: %+v", logPrefix, err))
-		res := response.InternalServerError(logId)
-		ctx.JSON(http.StatusInternalServerError, res)
-		return
-	}
-	if data.Id != "" {
-		res := response.Response(http.StatusBadRequest, messages.MsgExists, logId, nil)
-		res.Error = response.Errors{Code: http.StatusBadRequest, Message: "email already exists"}
-		ctx.JSON(http.StatusBadRequest, res)
-		return
-	}
-
-	if req.Phone != "" {
-		normalizedPhone := utils.NormalizePhoneTo62(req.Phone)
-		data, err := h.Service.GetUserByPhone(reqCtx, normalizedPhone)
-		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.GetUserByPhone; Error: %+v", logPrefix, err))
-			res := response.InternalServerError(logId)
-			ctx.JSON(http.StatusInternalServerError, res)
-			return
-		}
-		if data.Id != "" {
-			res := response.Response(http.StatusBadRequest, messages.MsgExists, logId, nil)
-			res.Error = response.Errors{Code: http.StatusBadRequest, Message: "phone number already exists"}
-			ctx.JSON(http.StatusBadRequest, res)
-			return
-		}
 	}
 
 	if err := h.OTPService.SendRegisterOTP(ctx.Request.Context(), normalizedEmail, utils.FirstNonEmptyString(utils.GetEnv("AUTH_EMAIL_APP_NAME", ""), utils.GetEnv("APP_NAME", "STARTER-KIT"))); err != nil {
@@ -332,6 +278,87 @@ func (h *HandlerUser) SendRegisterOTP(ctx *gin.Context) {
 	res := response.Response(http.StatusOK, "Registration OTP sent successfully", logId, nil)
 	logger.WriteLogWithContext(ctx, logger.LogLevelInfo, fmt.Sprintf("%s; Registration OTP sent successfully", logPrefix))
 	ctx.JSON(http.StatusOK, res)
+}
+
+func (h *HandlerUser) validateRegisterOTPContact(ctx *gin.Context, reqCtx context.Context, req dto.SendRegisterOTPRequest, logId uuid.UUID, logPrefix string) (string, bool) {
+	normalizedEmail := utils.SanitizeEmail(req.Email)
+	data, err := h.Service.GetUserByEmail(reqCtx, normalizedEmail)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.GetUserByEmail; Error: %+v", logPrefix, err))
+		res := response.InternalServerError(logId)
+		ctx.JSON(http.StatusInternalServerError, res)
+		return "", false
+	}
+	if data.Id != "" {
+		res := response.Response(http.StatusBadRequest, messages.MsgExists, logId, nil)
+		res.Error = response.Errors{Code: http.StatusBadRequest, Message: "email already exists"}
+		ctx.JSON(http.StatusBadRequest, res)
+		return "", false
+	}
+
+	if req.Phone != "" {
+		normalizedPhone := utils.NormalizePhoneTo62(req.Phone)
+		data, err := h.Service.GetUserByPhone(reqCtx, normalizedPhone)
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.GetUserByPhone; Error: %+v", logPrefix, err))
+			res := response.InternalServerError(logId)
+			ctx.JSON(http.StatusInternalServerError, res)
+			return "", false
+		}
+		if data.Id != "" {
+			res := response.Response(http.StatusBadRequest, messages.MsgExists, logId, nil)
+			res.Error = response.Errors{Code: http.StatusBadRequest, Message: "phone number already exists"}
+			ctx.JSON(http.StatusBadRequest, res)
+			return "", false
+		}
+	}
+	return normalizedEmail, true
+}
+
+func (h *HandlerUser) prepareRegisterOTPRequest(ctx *gin.Context, reqCtx context.Context, logId uuid.UUID, logPrefix string) (dto.SendRegisterOTPRequest, bool) {
+	var req dto.SendRegisterOTPRequest
+	registerEnabled, err := h.isRuntimeConfigEnabled(reqCtx, utils.GetEnv("CONFIG_PUBLIC_REGISTRATION", defaultConfigPublicRegistrationEnabled), true)
+	if err != nil {
+		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Config check ERROR: %s;", logPrefix, err.Error()))
+		res := response.InternalServerError(logId)
+		ctx.JSON(http.StatusInternalServerError, res)
+		return dto.SendRegisterOTPRequest{}, false
+	}
+	if !registerEnabled {
+		res := response.Forbidden(logId, publicRegistrationDisabled)
+		ctx.JSON(http.StatusForbidden, res)
+		return dto.SendRegisterOTPRequest{}, false
+	}
+
+	if err := ctx.BindJSON(&req); err != nil {
+		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; BindJSON ERROR: %s;", logPrefix, err.Error()))
+		res := response.Response(http.StatusBadRequest, messages.InvalidRequest, logId, nil)
+		res.Error = utils.ValidateError(err, reflect.TypeOf(req), "json")
+		ctx.JSON(http.StatusBadRequest, res)
+		return dto.SendRegisterOTPRequest{}, false
+	}
+
+	otpEnabled, err := h.isRuntimeConfigEnabled(reqCtx, utils.GetEnv("CONFIG_REGISTER_OTP", defaultConfigRegisterOTPEnabled), false)
+	if err != nil {
+		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Config check ERROR: %s;", logPrefix, err.Error()))
+		res := response.InternalServerError(logId)
+		ctx.JSON(http.StatusInternalServerError, res)
+		return dto.SendRegisterOTPRequest{}, false
+	}
+	if !otpEnabled {
+		res := response.Response(http.StatusBadRequest, messages.MsgSomethingWrong, logId, nil)
+		res.Error = response.Errors{Code: http.StatusBadRequest, Message: "registration OTP is disabled"}
+		ctx.JSON(http.StatusBadRequest, res)
+		return dto.SendRegisterOTPRequest{}, false
+	}
+	if h.OTPService == nil {
+		res := response.Response(http.StatusServiceUnavailable, messages.MsgSomethingWrong, logId, nil)
+		res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: registrationOTPNotConfigured}
+		ctx.JSON(http.StatusServiceUnavailable, res)
+		return dto.SendRegisterOTPRequest{}, false
+	}
+
+	return req, true
 }
 
 func (h *HandlerUser) AdminCreateUser(ctx *gin.Context) {
@@ -414,24 +441,8 @@ func (h *HandlerUser) Login(ctx *gin.Context) {
 	}
 
 	loginIdentifier := fmt.Sprintf("%s:%s", ctx.ClientIP(), normalizedIdentifier)
-	if h.LoginLimiter != nil {
-		blocked, ttl, limiterErr := h.LoginLimiter.IsBlocked(ctx.Request.Context(), loginIdentifier)
-		if limiterErr != nil {
-			logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; LoginLimiter.IsBlocked error: %v", logPrefix, limiterErr))
-		} else if blocked {
-			h.writeAudit(ctx, domainaudit.AuditEvent{
-				Action:   domainaudit.ActionLogin,
-				Resource: "auth",
-				Status:   domainaudit.StatusFailed,
-				Message:  "Login blocked due to too many attempts",
-				AfterData: map[string]interface{}{
-					"identifier": normalizedIdentifier,
-				},
-			})
-			logger.WriteLogWithContext(ctx, logger.LogLevelWarn, fmt.Sprintf("%s; Too many attempts", logPrefix))
-			h.respondTooManyLoginAttempts(ctx, logId, ttl)
-			return
-		}
+	if h.loginIsBlocked(ctx, logId, logPrefix, loginIdentifier, normalizedIdentifier) {
+		return
 	}
 
 	token, err := h.Service.LoginUser(reqCtx, req, logId.String(), dto.LoginMetadata{
@@ -439,59 +450,91 @@ func (h *HandlerUser) Login(ctx *gin.Context) {
 		UserAgent: ctx.Request.UserAgent(),
 	})
 	if err != nil {
-		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.LoginUser; ERROR: %s;", logPrefix, err))
-		if errors.Is(err, gorm.ErrRecordNotFound) || err.Error() == messages.ErrHashPassword {
-			if h.LoginLimiter != nil {
-				blocked, ttl, limiterErr := h.LoginLimiter.RegisterFailure(ctx.Request.Context(), loginIdentifier)
-				if limiterErr != nil {
-					logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; LoginLimiter.RegisterFailure error: %v", logPrefix, limiterErr))
-				}
-				if blocked {
-					h.writeAudit(ctx, domainaudit.AuditEvent{
-						Action:   domainaudit.ActionLogin,
-						Resource: "auth",
-						Status:   domainaudit.StatusFailed,
-						Message:  "Login blocked after repeated failures",
-						AfterData: map[string]interface{}{
-							"identifier": normalizedIdentifier,
-						},
-					})
-					logger.WriteLogWithContext(ctx, logger.LogLevelWarn, fmt.Sprintf("%s; Account temporarily locked after repeated failures", logPrefix))
-					h.respondTooManyLoginAttempts(ctx, logId, ttl)
-					return
-				}
-			}
+		h.handleLoginServiceError(ctx, err, logId, logPrefix, loginIdentifier, normalizedIdentifier)
+		return
+	}
 
-			h.writeAudit(ctx, domainaudit.AuditEvent{
-				Action:   domainaudit.ActionLogin,
-				Resource: "auth",
-				Status:   domainaudit.StatusFailed,
-				Message:  "Login failed due to invalid credentials",
-				AfterData: map[string]interface{}{
-					"identifier": normalizedIdentifier,
-				},
-			})
-			res := response.Response(http.StatusBadRequest, messages.InvalidCred, logId, nil)
-			res.Error = response.Errors{Code: http.StatusBadRequest, Message: messages.MsgCredential}
-			ctx.JSON(http.StatusBadRequest, res)
-			return
-		}
+	h.completeLogin(ctx, reqCtx, logId, logPrefix, loginIdentifier, normalizedIdentifier, token)
+}
 
+func (h *HandlerUser) loginIsBlocked(ctx *gin.Context, logId uuid.UUID, logPrefix, loginIdentifier, normalizedIdentifier string) bool {
+	if h.LoginLimiter == nil {
+		return false
+	}
+	blocked, ttl, limiterErr := h.LoginLimiter.IsBlocked(ctx.Request.Context(), loginIdentifier)
+	if limiterErr != nil {
+		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; LoginLimiter.IsBlocked error: %v", logPrefix, limiterErr))
+	} else if blocked {
 		h.writeAudit(ctx, domainaudit.AuditEvent{
-			Action:       domainaudit.ActionLogin,
-			Resource:     "auth",
-			Status:       domainaudit.StatusFailed,
-			Message:      "Login failed due to internal error",
-			ErrorMessage: err.Error(),
+			Action:   domainaudit.ActionLogin,
+			Resource: "auth",
+			Status:   domainaudit.StatusFailed,
+			Message:  "Login blocked due to too many attempts",
 			AfterData: map[string]interface{}{
 				"identifier": normalizedIdentifier,
 			},
 		})
-		res := response.InternalServerError(logId)
-		ctx.JSON(http.StatusInternalServerError, res)
+		logger.WriteLogWithContext(ctx, logger.LogLevelWarn, fmt.Sprintf("%s; Too many attempts", logPrefix))
+		h.respondTooManyLoginAttempts(ctx, logId, ttl)
+		return true
+	}
+	return false
+}
+
+func (h *HandlerUser) handleLoginServiceError(ctx *gin.Context, err error, logId uuid.UUID, logPrefix, loginIdentifier, normalizedIdentifier string) {
+	logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.LoginUser; ERROR: %s;", logPrefix, err))
+	if errors.Is(err, gorm.ErrRecordNotFound) || err.Error() == messages.ErrHashPassword {
+		if h.LoginLimiter != nil {
+			blocked, ttl, limiterErr := h.LoginLimiter.RegisterFailure(ctx.Request.Context(), loginIdentifier)
+			if limiterErr != nil {
+				logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; LoginLimiter.RegisterFailure error: %v", logPrefix, limiterErr))
+			}
+			if blocked {
+				h.writeAudit(ctx, domainaudit.AuditEvent{
+					Action:   domainaudit.ActionLogin,
+					Resource: "auth",
+					Status:   domainaudit.StatusFailed,
+					Message:  "Login blocked after repeated failures",
+					AfterData: map[string]interface{}{
+						"identifier": normalizedIdentifier,
+					},
+				})
+				logger.WriteLogWithContext(ctx, logger.LogLevelWarn, fmt.Sprintf("%s; Account temporarily locked after repeated failures", logPrefix))
+				h.respondTooManyLoginAttempts(ctx, logId, ttl)
+				return
+			}
+		}
+
+		h.writeAudit(ctx, domainaudit.AuditEvent{
+			Action:   domainaudit.ActionLogin,
+			Resource: "auth",
+			Status:   domainaudit.StatusFailed,
+			Message:  "Login failed due to invalid credentials",
+			AfterData: map[string]interface{}{
+				"identifier": normalizedIdentifier,
+			},
+		})
+		res := response.Response(http.StatusBadRequest, messages.InvalidCred, logId, nil)
+		res.Error = response.Errors{Code: http.StatusBadRequest, Message: messages.MsgCredential}
+		ctx.JSON(http.StatusBadRequest, res)
 		return
 	}
 
+	h.writeAudit(ctx, domainaudit.AuditEvent{
+		Action:       domainaudit.ActionLogin,
+		Resource:     "auth",
+		Status:       domainaudit.StatusFailed,
+		Message:      "Login failed due to internal error",
+		ErrorMessage: err.Error(),
+		AfterData: map[string]interface{}{
+			"identifier": normalizedIdentifier,
+		},
+	})
+	res := response.InternalServerError(logId)
+	ctx.JSON(http.StatusInternalServerError, res)
+}
+
+func (h *HandlerUser) completeLogin(ctx *gin.Context, reqCtx context.Context, logId uuid.UUID, logPrefix, loginIdentifier, normalizedIdentifier, token string) {
 	var (
 		loggedInUser domainuser.Users
 		userErr      error
@@ -508,13 +551,14 @@ func (h *HandlerUser) Login(ctx *gin.Context) {
 
 	refreshToken := ""
 	if userErr == nil {
-		refreshToken, err = utils.GenerateRefreshJwt(&loggedInUser, logId.String(), nil)
+		generatedRefreshToken, err := utils.GenerateRefreshJwt(&loggedInUser, logId.String(), nil)
 		if err != nil {
 			logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; GenerateRefreshJwt; ERROR: %s;", logPrefix, err))
 			res := response.InternalServerError(logId)
 			ctx.JSON(http.StatusInternalServerError, res)
 			return
 		}
+		refreshToken = generatedRefreshToken
 	}
 
 	if h.LoginLimiter != nil {
@@ -611,7 +655,7 @@ func (h *HandlerUser) GoogleLogin(ctx *gin.Context) {
 		case errors.Is(err, serviceuser.ErrGoogleEmailMissing):
 			res = response.ErrorResponse(statusCode, messages.MsgSomethingWrong, logId, "Google account email is not available.")
 		case errors.Is(err, serviceuser.ErrPublicRegistrationDisabled):
-			res = response.Forbidden(logId, "Public registration is currently disabled.")
+			res = response.Forbidden(logId, publicRegistrationDisabled)
 		}
 		ctx.JSON(statusCode, res)
 		return
@@ -694,7 +738,7 @@ func (h *HandlerUser) RefreshToken(ctx *gin.Context) {
 			Action:       domainaudit.ActionRefresh,
 			Resource:     "auth_token",
 			Status:       domainaudit.StatusFailed,
-			Message:      "Failed to renew login session",
+			Message:      renewSessionFailed,
 			ErrorMessage: "The refresh token is invalid or expired",
 		})
 		res := response.Response(http.StatusUnauthorized, messages.MsgSomethingWrong, logId, nil)
@@ -710,7 +754,7 @@ func (h *HandlerUser) RefreshToken(ctx *gin.Context) {
 			Action:       domainaudit.ActionRefresh,
 			Resource:     "auth_token",
 			Status:       domainaudit.StatusFailed,
-			Message:      "Failed to renew login session",
+			Message:      renewSessionFailed,
 			ErrorMessage: "The provided token is not a refresh token",
 		})
 		res := response.Response(http.StatusUnauthorized, messages.MsgSomethingWrong, logId, nil)
@@ -742,7 +786,7 @@ func (h *HandlerUser) RefreshToken(ctx *gin.Context) {
 			Action:       domainaudit.ActionRefresh,
 			Resource:     "auth_token",
 			Status:       domainaudit.StatusFailed,
-			Message:      "Failed to renew login session",
+			Message:      renewSessionFailed,
 			ErrorMessage: "The refresh token has already been revoked",
 		})
 		res := response.Response(http.StatusUnauthorized, messages.MsgSomethingWrong, logId, nil)
@@ -762,7 +806,7 @@ func (h *HandlerUser) RefreshToken(ctx *gin.Context) {
 			Resource:     "auth_token",
 			ResourceID:   userID,
 			Status:       domainaudit.StatusFailed,
-			Message:      "Failed to renew login session",
+			Message:      renewSessionFailed,
 			ErrorMessage: "The token owner user account was not found",
 		})
 		statusCode := http.StatusInternalServerError
@@ -770,7 +814,7 @@ func (h *HandlerUser) RefreshToken(ctx *gin.Context) {
 			statusCode = http.StatusNotFound
 		}
 		res := response.Response(statusCode, messages.MsgSomethingWrong, logId, nil)
-		res.Error = "user not found"
+		res.Error = userNotFoundMessage
 		ctx.JSON(statusCode, res)
 		return
 	}
@@ -822,7 +866,7 @@ func (h *HandlerUser) RefreshToken(ctx *gin.Context) {
 				Resource:     "auth_token",
 				ResourceID:   userID,
 				Status:       domainaudit.StatusFailed,
-				Message:      "Failed to renew login session",
+				Message:      renewSessionFailed,
 				ErrorMessage: "No active session was found for the refresh token",
 			})
 			logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; SessionSvc.GetSessionByRefreshToken; ERROR: %s;", logPrefix, sessionErr))
@@ -954,7 +998,7 @@ func (h *HandlerUser) GetUserById(ctx *gin.Context) {
 		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.GetUserByID; ERROR: %s;", logPrefix, err))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			res := response.Response(http.StatusNotFound, messages.MsgNotFound, logId, nil)
-			res.Error = response.Errors{Code: http.StatusNotFound, Message: "user not found"}
+			res.Error = response.Errors{Code: http.StatusNotFound, Message: userNotFoundMessage}
 			ctx.JSON(http.StatusNotFound, res)
 			return
 		}
@@ -986,7 +1030,7 @@ func (h *HandlerUser) GetUserByAuth(ctx *gin.Context) {
 		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.GetUserByAuth; ERROR: %s;", logPrefix, err))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			res := response.Response(http.StatusNotFound, messages.MsgNotFound, logId, nil)
-			res.Error = response.Errors{Code: http.StatusNotFound, Message: "user not found"}
+			res.Error = response.Errors{Code: http.StatusNotFound, Message: userNotFoundMessage}
 			ctx.JSON(http.StatusNotFound, res)
 			return
 		}
@@ -1171,7 +1215,7 @@ func (h *HandlerUser) Update(ctx *gin.Context) {
 		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.Update; ERROR: %s;", logPrefix, err))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			res := response.Response(http.StatusNotFound, messages.MsgNotFound, logId, nil)
-			res.Error = response.Errors{Code: http.StatusNotFound, Message: "user not found"}
+			res.Error = response.Errors{Code: http.StatusNotFound, Message: userNotFoundMessage}
 			ctx.JSON(http.StatusNotFound, res)
 			return
 		}
@@ -1232,7 +1276,7 @@ func (h *HandlerUser) UpdateUserById(ctx *gin.Context) {
 		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.Update; ERROR: %s;", logPrefix, err))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			res := response.Response(http.StatusNotFound, messages.MsgNotFound, logId, nil)
-			res.Error = response.Errors{Code: http.StatusNotFound, Message: "user not found"}
+			res.Error = response.Errors{Code: http.StatusNotFound, Message: userNotFoundMessage}
 			ctx.JSON(http.StatusNotFound, res)
 			return
 		}
@@ -1294,7 +1338,7 @@ func (h *HandlerUser) ChangePassword(ctx *gin.Context) {
 		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.ChangePassword; ERROR: %s;", logPrefix, err))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			res := response.Response(http.StatusNotFound, messages.MsgNotFound, logId, nil)
-			res.Error = response.Errors{Code: http.StatusNotFound, Message: "user not found"}
+			res.Error = response.Errors{Code: http.StatusNotFound, Message: userNotFoundMessage}
 			ctx.JSON(http.StatusNotFound, res)
 			return
 		}
@@ -1349,57 +1393,7 @@ func (h *HandlerUser) ForgotPassword(ctx *gin.Context) {
 		return
 	}
 	if emailResetEnabled {
-		if h.ResetService == nil {
-			res := response.Response(http.StatusServiceUnavailable, messages.MsgSomethingWrong, logId, nil)
-			res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: "password reset email service is not configured"}
-			ctx.JSON(http.StatusServiceUnavailable, res)
-			return
-		}
-
-		normalizedEmail := utils.SanitizeEmail(req.Email)
-		if data, err := h.Service.GetUserByEmail(reqCtx, normalizedEmail); err == nil && data.Id != "" {
-			if err := h.ResetService.RequestReset(ctx.Request.Context(), normalizedEmail, utils.FirstNonEmptyString(utils.GetEnv("AUTH_EMAIL_APP_NAME", ""), utils.GetEnv("APP_NAME", "STARTER-KIT"))); err != nil {
-				h.writeAudit(ctx, domainaudit.AuditEvent{
-					Action:       domainaudit.ActionUpdate,
-					Resource:     "user_password_reset",
-					Status:       domainaudit.StatusFailed,
-					Message:      "Failed to request password reset email",
-					ErrorMessage: err.Error(),
-					AfterData: map[string]interface{}{
-						"email": normalizedEmail,
-					},
-				})
-				if throttle, ok := errors.AsType[*servicereset.ThrottleError](err); ok {
-					h.respondThrottle(ctx, logId, throttle.RetryAfter, "Password reset request is throttled. Please try again later.")
-					return
-				}
-				statusCode := http.StatusInternalServerError
-				message := "Failed to send password reset email. Please contact support with the log ID."
-				if errors.Is(err, servicereset.ErrResetNotConfigured) || errors.Is(err, servicereset.ErrResetDeliveryFailed) {
-					statusCode = http.StatusServiceUnavailable
-					message = "Password reset email service is temporarily unavailable."
-				}
-				res := response.Response(statusCode, messages.MsgSomethingWrong, logId, nil)
-				res.Error = response.Errors{Code: statusCode, Message: message}
-				ctx.JSON(statusCode, res)
-				return
-			}
-		}
-
-		h.writeAudit(ctx, domainaudit.AuditEvent{
-			Action:   domainaudit.ActionUpdate,
-			Resource: "user_password_reset",
-			Status:   domainaudit.StatusSuccess,
-			Message:  "Requested password reset email",
-			AfterData: map[string]interface{}{
-				"email": normalizedEmail,
-			},
-		})
-		res := response.Response(http.StatusOK, "Password reset instructions sent to your email", logId, map[string]interface{}{
-			"cooldown": int(config.LoadPasswordResetConfig().Cooldown.Seconds()),
-		})
-		logger.WriteLogWithContext(ctx, logger.LogLevelInfo, fmt.Sprintf("%s; Password reset instructions sent to email: %s", logPrefix, normalizedEmail))
-		ctx.JSON(http.StatusOK, res)
+		h.requestEmailPasswordReset(ctx, req, reqCtx, logId, logPrefix)
 		return
 	}
 
@@ -1436,6 +1430,60 @@ func (h *HandlerUser) ForgotPassword(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, res)
 }
 
+func (h *HandlerUser) requestEmailPasswordReset(ctx *gin.Context, req dto.ForgotPasswordRequest, reqCtx context.Context, logId uuid.UUID, logPrefix string) {
+	if h.ResetService == nil {
+		res := response.Response(http.StatusServiceUnavailable, messages.MsgSomethingWrong, logId, nil)
+		res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: passwordResetEmailNotConfigured}
+		ctx.JSON(http.StatusServiceUnavailable, res)
+		return
+	}
+
+	normalizedEmail := utils.SanitizeEmail(req.Email)
+	if data, err := h.Service.GetUserByEmail(reqCtx, normalizedEmail); err == nil && data.Id != "" {
+		if err := h.ResetService.RequestReset(ctx.Request.Context(), normalizedEmail, utils.FirstNonEmptyString(utils.GetEnv("AUTH_EMAIL_APP_NAME", ""), utils.GetEnv("APP_NAME", "STARTER-KIT"))); err != nil {
+			h.writeAudit(ctx, domainaudit.AuditEvent{
+				Action:       domainaudit.ActionUpdate,
+				Resource:     "user_password_reset",
+				Status:       domainaudit.StatusFailed,
+				Message:      "Failed to request password reset email",
+				ErrorMessage: err.Error(),
+				AfterData: map[string]interface{}{
+					"email": normalizedEmail,
+				},
+			})
+			if throttle, ok := errors.AsType[*servicereset.ThrottleError](err); ok {
+				h.respondThrottle(ctx, logId, throttle.RetryAfter, "Password reset request is throttled. Please try again later.")
+				return
+			}
+			statusCode := http.StatusInternalServerError
+			message := "Failed to send password reset email. Please contact support with the log ID."
+			if errors.Is(err, servicereset.ErrResetNotConfigured) || errors.Is(err, servicereset.ErrResetDeliveryFailed) {
+				statusCode = http.StatusServiceUnavailable
+				message = "Password reset email service is temporarily unavailable."
+			}
+			res := response.Response(statusCode, messages.MsgSomethingWrong, logId, nil)
+			res.Error = response.Errors{Code: statusCode, Message: message}
+			ctx.JSON(statusCode, res)
+			return
+		}
+	}
+
+	h.writeAudit(ctx, domainaudit.AuditEvent{
+		Action:   domainaudit.ActionUpdate,
+		Resource: "user_password_reset",
+		Status:   domainaudit.StatusSuccess,
+		Message:  "Requested password reset email",
+		AfterData: map[string]interface{}{
+			"email": normalizedEmail,
+		},
+	})
+	res := response.Response(http.StatusOK, "Password reset instructions sent to your email", logId, map[string]interface{}{
+		"cooldown": int(config.LoadPasswordResetConfig().Cooldown.Seconds()),
+	})
+	logger.WriteLogWithContext(ctx, logger.LogLevelInfo, fmt.Sprintf("%s; Password reset instructions sent to email: %s", logPrefix, normalizedEmail))
+	ctx.JSON(http.StatusOK, res)
+	return
+}
 func (h *HandlerUser) ResetPassword(ctx *gin.Context) {
 	var req dto.ResetPasswordRequest
 	logId := utils.GenerateLogId(ctx)
@@ -1458,59 +1506,50 @@ func (h *HandlerUser) ResetPassword(ctx *gin.Context) {
 		return
 	}
 	if emailResetEnabled {
-		if h.ResetService == nil {
-			res := response.Response(http.StatusServiceUnavailable, messages.MsgSomethingWrong, logId, nil)
-			res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: "password reset email service is not configured"}
-			ctx.JSON(http.StatusServiceUnavailable, res)
-			return
-		}
+		h.resetPasswordByEmail(ctx, req, reqCtx, logId, logPrefix)
+		return
+	}
 
-		email, err := h.ResetService.VerifyReset(ctx.Request.Context(), req.Token)
+	h.resetPasswordWithToken(ctx, req, reqCtx, logId, logPrefix)
+
+}
+func (h *HandlerUser) resetPasswordByEmail(ctx *gin.Context, req dto.ResetPasswordRequest, reqCtx context.Context, logId uuid.UUID, logPrefix string) {
+	if h.ResetService == nil {
+		res := response.Response(http.StatusServiceUnavailable, messages.MsgSomethingWrong, logId, nil)
+		res.Error = response.Errors{Code: http.StatusServiceUnavailable, Message: passwordResetEmailNotConfigured}
+		ctx.JSON(http.StatusServiceUnavailable, res)
+		return
+	}
+
+	email, err := h.ResetService.VerifyReset(ctx.Request.Context(), req.Token)
+	if err != nil {
+		h.writeAudit(ctx, domainaudit.AuditEvent{
+			Action:       domainaudit.ActionUpdate,
+			Resource:     "user_password_reset",
+			Status:       domainaudit.StatusFailed,
+			Message:      "Failed to verify password reset token",
+			ErrorMessage: err.Error(),
+		})
+		statusCode := http.StatusBadRequest
+		message := "invalid or expired reset token"
+		if errors.Is(err, servicereset.ErrResetNotConfigured) {
+			statusCode = http.StatusServiceUnavailable
+			message = passwordResetEmailNotConfigured
+		}
+		res := response.Response(statusCode, messages.MsgSomethingWrong, logId, nil)
+		res.Error = response.Errors{Code: statusCode, Message: message}
+		ctx.JSON(statusCode, res)
+		return
+	}
+	userID := ""
+	if h.SessionSvc != nil {
+		user, err := h.Service.GetUserByEmail(reqCtx, email)
 		if err != nil {
 			h.writeAudit(ctx, domainaudit.AuditEvent{
 				Action:       domainaudit.ActionUpdate,
 				Resource:     "user_password_reset",
 				Status:       domainaudit.StatusFailed,
-				Message:      "Failed to verify password reset token",
-				ErrorMessage: err.Error(),
-			})
-			statusCode := http.StatusBadRequest
-			message := "invalid or expired reset token"
-			if errors.Is(err, servicereset.ErrResetNotConfigured) {
-				statusCode = http.StatusServiceUnavailable
-				message = "password reset email service is not configured"
-			}
-			res := response.Response(statusCode, messages.MsgSomethingWrong, logId, nil)
-			res.Error = response.Errors{Code: statusCode, Message: message}
-			ctx.JSON(statusCode, res)
-			return
-		}
-		userID := ""
-		if h.SessionSvc != nil {
-			user, err := h.Service.GetUserByEmail(reqCtx, email)
-			if err != nil {
-				h.writeAudit(ctx, domainaudit.AuditEvent{
-					Action:       domainaudit.ActionUpdate,
-					Resource:     "user_password_reset",
-					Status:       domainaudit.StatusFailed,
-					Message:      "Failed to load user for password reset",
-					ErrorMessage: err.Error(),
-					AfterData: map[string]interface{}{
-						"email": email,
-					},
-				})
-				statusCode, res := userMutationErrorResponse(logId, err)
-				ctx.JSON(statusCode, res)
-				return
-			}
-			userID = user.Id
-		}
-		if err := h.Service.ResetPasswordByEmail(reqCtx, email, req.NewPassword); err != nil {
-			h.writeAudit(ctx, domainaudit.AuditEvent{
-				Action:       domainaudit.ActionUpdate,
-				Resource:     "user_password_reset",
-				Status:       domainaudit.StatusFailed,
-				Message:      "Failed to reset password",
+				Message:      "Failed to load user for password reset",
 				ErrorMessage: err.Error(),
 				AfterData: map[string]interface{}{
 					"email": email,
@@ -1520,37 +1559,55 @@ func (h *HandlerUser) ResetPassword(ctx *gin.Context) {
 			ctx.JSON(statusCode, res)
 			return
 		}
-		if err := h.revokePasswordResetSessions(reqCtx, userID); err != nil {
-			h.writeAudit(ctx, domainaudit.AuditEvent{
-				Action:       domainaudit.ActionUpdate,
-				Resource:     "user_password_reset",
-				Status:       domainaudit.StatusFailed,
-				Message:      "Failed to revoke sessions after password reset",
-				ErrorMessage: err.Error(),
-				AfterData: map[string]interface{}{
-					"email": email,
-				},
-			})
-			logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; SessionSvc.DestroyAllUserSessions; ERROR: %s;", logPrefix, err))
-			res := response.InternalServerError(logId)
-			ctx.JSON(http.StatusInternalServerError, res)
-			return
-		}
-
+		userID = user.Id
+	}
+	if err := h.Service.ResetPasswordByEmail(reqCtx, email, req.NewPassword); err != nil {
 		h.writeAudit(ctx, domainaudit.AuditEvent{
-			Action:   domainaudit.ActionUpdate,
-			Resource: "user_password_reset",
-			Status:   domainaudit.StatusSuccess,
-			Message:  "Reset password success",
-			AfterData: map[string]any{
+			Action:       domainaudit.ActionUpdate,
+			Resource:     "user_password_reset",
+			Status:       domainaudit.StatusFailed,
+			Message:      "Failed to reset password",
+			ErrorMessage: err.Error(),
+			AfterData: map[string]interface{}{
 				"email": email,
 			},
 		})
-		res := response.Response(http.StatusOK, "Password reset successfully", logId, nil)
-		ctx.JSON(http.StatusOK, res)
+		statusCode, res := userMutationErrorResponse(logId, err)
+		ctx.JSON(statusCode, res)
+		return
+	}
+	if err := h.revokePasswordResetSessions(reqCtx, userID); err != nil {
+		h.writeAudit(ctx, domainaudit.AuditEvent{
+			Action:       domainaudit.ActionUpdate,
+			Resource:     "user_password_reset",
+			Status:       domainaudit.StatusFailed,
+			Message:      "Failed to revoke sessions after password reset",
+			ErrorMessage: err.Error(),
+			AfterData: map[string]interface{}{
+				"email": email,
+			},
+		})
+		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; SessionSvc.DestroyAllUserSessions; ERROR: %s;", logPrefix, err))
+		res := response.InternalServerError(logId)
+		ctx.JSON(http.StatusInternalServerError, res)
 		return
 	}
 
+	h.writeAudit(ctx, domainaudit.AuditEvent{
+		Action:   domainaudit.ActionUpdate,
+		Resource: "user_password_reset",
+		Status:   domainaudit.StatusSuccess,
+		Message:  "Reset password success",
+		AfterData: map[string]any{
+			"email": email,
+		},
+	})
+	res := response.Response(http.StatusOK, "Password reset successfully", logId, nil)
+	ctx.JSON(http.StatusOK, res)
+	return
+}
+
+func (h *HandlerUser) resetPasswordWithToken(ctx *gin.Context, req dto.ResetPasswordRequest, reqCtx context.Context, logId uuid.UUID, logPrefix string) {
 	if err := h.Service.ResetPassword(reqCtx, req); err != nil {
 		h.writeAudit(ctx, domainaudit.AuditEvent{
 			Action:       domainaudit.ActionUpdate,
@@ -1601,7 +1658,6 @@ func (h *HandlerUser) ResetPassword(ctx *gin.Context) {
 	res := response.Response(http.StatusOK, "Password reset successfully", logId, nil)
 	ctx.JSON(http.StatusOK, res)
 }
-
 func (h *HandlerUser) revokePasswordResetSessions(ctx context.Context, userID string) error {
 	if h.SessionSvc == nil || strings.TrimSpace(userID) == "" {
 		return nil
@@ -1637,7 +1693,7 @@ func (h *HandlerUser) Delete(ctx *gin.Context) {
 		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.Delete; ERROR: %s;", logPrefix, err))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			res := response.Response(http.StatusNotFound, messages.MsgNotFound, logId, nil)
-			res.Error = response.Errors{Code: http.StatusNotFound, Message: "user not found"}
+			res.Error = response.Errors{Code: http.StatusNotFound, Message: userNotFoundMessage}
 			ctx.JSON(http.StatusNotFound, res)
 			return
 		}
@@ -1684,7 +1740,7 @@ func (h *HandlerUser) DeleteUserById(ctx *gin.Context) {
 		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Service.Delete; ERROR: %s;", logPrefix, err))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			res := response.Response(http.StatusNotFound, messages.MsgNotFound, logId, nil)
-			res.Error = response.Errors{Code: http.StatusNotFound, Message: "user not found"}
+			res.Error = response.Errors{Code: http.StatusNotFound, Message: userNotFoundMessage}
 			ctx.JSON(http.StatusNotFound, res)
 			return
 		}

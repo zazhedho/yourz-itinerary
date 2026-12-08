@@ -73,75 +73,79 @@ func newPermissionMockDB(t *testing.T) (*gorm.DB, sqlmock.Sqlmock) {
 }
 
 func TestPermissionRepositoryGetUserPermissions(t *testing.T) {
-	t.Run("superadmin returns all permissions", func(t *testing.T) {
-		db, mock := newPermissionMockDB(t)
-		repo := NewPermissionRepo(db)
-		now := time.Now()
+	t.Run("superadmin returns all permissions", testPermissionsSuperadmin)
+	t.Run("empty role id returns empty permissions", testPermissionsEmptyRole)
+	t.Run("role permissions are loaded by role id", testPermissionsByRole)
+}
 
-		mock.ExpectQuery(`SELECT role_id, role FROM "users" WHERE id = \$1 ORDER BY .* LIMIT \$2`).
-			WithArgs("user-1", 1).
-			WillReturnRows(sqlmock.NewRows([]string{"role_id", "role"}).AddRow(nil, utils.RoleSuperAdmin))
-		mock.ExpectQuery(`SELECT \* FROM "permissions" WHERE deleted_at IS NULL AND "permissions"\."deleted_at" IS NULL ORDER BY resource, action`).
-			WillReturnRows(sqlmock.NewRows([]string{
-				"id", "name", "display_name", "description", "resource", "action", "created_at", "updated_at", "deleted_at",
-			}).AddRow("perm-1", "users.read", "Read users", "", "users", "read", now, nil, nil))
+func testPermissionsSuperadmin(t *testing.T) {
+	db, mock := newPermissionMockDB(t)
+	repo := NewPermissionRepo(db)
+	now := time.Now()
 
-		permissions, err := repo.GetUserPermissions(context.Background(), "user-1")
-		if err != nil {
-			t.Fatalf("get user permissions: %v", err)
-		}
-		if len(permissions) != 1 || permissions[0].Id != "perm-1" {
-			t.Fatalf("unexpected permissions: %#v", permissions)
-		}
-		if err := mock.ExpectationsWereMet(); err != nil {
-			t.Fatalf("sql expectations: %v", err)
-		}
-	})
+	mock.ExpectQuery(`SELECT role_id, role FROM "users" WHERE id = \$1 ORDER BY .* LIMIT \$2`).
+		WithArgs("user-1", 1).
+		WillReturnRows(sqlmock.NewRows([]string{"role_id", "role"}).AddRow(nil, utils.RoleSuperAdmin))
+	mock.ExpectQuery(`SELECT \* FROM "permissions" WHERE deleted_at IS NULL AND "permissions"\."deleted_at" IS NULL ORDER BY resource, action`).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"id", "name", "display_name", "description", "resource", "action", "created_at", "updated_at", "deleted_at",
+		}).AddRow("perm-1", "users.read", "Read users", "", "users", "read", now, nil, nil))
 
-	t.Run("empty role id returns empty permissions", func(t *testing.T) {
-		db, mock := newPermissionMockDB(t)
-		repo := NewPermissionRepo(db)
+	permissions, err := repo.GetUserPermissions(context.Background(), "user-1")
+	if err != nil {
+		t.Fatalf("get user permissions: %v", err)
+	}
+	if len(permissions) != 1 || permissions[0].Id != "perm-1" {
+		t.Fatalf("unexpected permissions: %#v", permissions)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("sql expectations: %v", err)
+	}
+}
 
-		mock.ExpectQuery(`SELECT role_id, role FROM "users" WHERE id = \$1 ORDER BY .* LIMIT \$2`).
-			WithArgs("user-1", 1).
-			WillReturnRows(sqlmock.NewRows([]string{"role_id", "role"}).AddRow(nil, utils.RoleMember))
+func testPermissionsEmptyRole(t *testing.T) {
+	db, mock := newPermissionMockDB(t)
+	repo := NewPermissionRepo(db)
 
-		permissions, err := repo.GetUserPermissions(context.Background(), "user-1")
-		if err != nil {
-			t.Fatalf("get user permissions: %v", err)
-		}
-		if len(permissions) != 0 {
-			t.Fatalf("expected empty permissions, got %#v", permissions)
-		}
-		if err := mock.ExpectationsWereMet(); err != nil {
-			t.Fatalf("sql expectations: %v", err)
-		}
-	})
+	mock.ExpectQuery(`SELECT role_id, role FROM "users" WHERE id = \$1 ORDER BY .* LIMIT \$2`).
+		WithArgs("user-1", 1).
+		WillReturnRows(sqlmock.NewRows([]string{"role_id", "role"}).AddRow(nil, utils.RoleMember))
 
-	t.Run("role permissions are loaded by role id", func(t *testing.T) {
-		db, mock := newPermissionMockDB(t)
-		repo := NewPermissionRepo(db)
-		roleID := "role-1"
-		now := time.Now()
+	permissions, err := repo.GetUserPermissions(context.Background(), "user-1")
+	if err != nil {
+		t.Fatalf("get user permissions: %v", err)
+	}
+	if len(permissions) != 0 {
+		t.Fatalf("expected empty permissions, got %#v", permissions)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("sql expectations: %v", err)
+	}
+}
 
-		mock.ExpectQuery(`SELECT role_id, role FROM "users" WHERE id = \$1 ORDER BY .* LIMIT \$2`).
-			WithArgs("user-1", 1).
-			WillReturnRows(sqlmock.NewRows([]string{"role_id", "role"}).AddRow(roleID, utils.RoleMember))
-		mock.ExpectQuery(`SELECT DISTINCT p\.\*[\s\S]+FROM permissions p[\s\S]+INNER JOIN role_permissions rp[\s\S]+WHERE rp\.role_id = \$1 AND p\.deleted_at IS NULL[\s\S]+ORDER BY p\.resource, p\.action`).
-			WithArgs(roleID).
-			WillReturnRows(sqlmock.NewRows([]string{
-				"id", "name", "display_name", "description", "resource", "action", "created_at", "updated_at", "deleted_at",
-			}).AddRow("perm-1", "users.read", "Read users", "", "users", "read", now, nil, nil))
+func testPermissionsByRole(t *testing.T) {
+	db, mock := newPermissionMockDB(t)
+	repo := NewPermissionRepo(db)
+	roleID := "role-1"
+	now := time.Now()
 
-		permissions, err := repo.GetUserPermissions(context.Background(), "user-1")
-		if err != nil {
-			t.Fatalf("get user permissions: %v", err)
-		}
-		if len(permissions) != 1 || permissions[0].Resource != "users" || permissions[0].Action != "read" {
-			t.Fatalf("unexpected permissions: %#v", permissions)
-		}
-		if err := mock.ExpectationsWereMet(); err != nil {
-			t.Fatalf("sql expectations: %v", err)
-		}
-	})
+	mock.ExpectQuery(`SELECT role_id, role FROM "users" WHERE id = \$1 ORDER BY .* LIMIT \$2`).
+		WithArgs("user-1", 1).
+		WillReturnRows(sqlmock.NewRows([]string{"role_id", "role"}).AddRow(roleID, utils.RoleMember))
+	mock.ExpectQuery(`SELECT DISTINCT p\.\*[\s\S]+FROM permissions p[\s\S]+INNER JOIN role_permissions rp[\s\S]+WHERE rp\.role_id = \$1 AND p\.deleted_at IS NULL[\s\S]+ORDER BY p\.resource, p\.action`).
+		WithArgs(roleID).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"id", "name", "display_name", "description", "resource", "action", "created_at", "updated_at", "deleted_at",
+		}).AddRow("perm-1", "users.read", "Read users", "", "users", "read", now, nil, nil))
+
+	permissions, err := repo.GetUserPermissions(context.Background(), "user-1")
+	if err != nil {
+		t.Fatalf("get user permissions: %v", err)
+	}
+	if len(permissions) != 1 || permissions[0].Resource != "users" || permissions[0].Action != "read" {
+		t.Fatalf("unexpected permissions: %#v", permissions)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("sql expectations: %v", err)
+	}
 }

@@ -10,8 +10,8 @@ import (
 )
 
 func generateOTP() (string, error) {
-	max := big.NewInt(1000000)
-	n, err := rand.Int(rand.Reader, max)
+	limit := big.NewInt(1000000)
+	n, err := rand.Int(rand.Reader, limit)
 	if err != nil {
 		return "", err
 	}

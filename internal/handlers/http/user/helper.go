@@ -19,6 +19,8 @@ import (
 	"gorm.io/gorm"
 )
 
+const userNotFoundMessage = "user not found"
+
 const (
 	defaultConfigPublicRegistrationEnabled = "auth.public_registration_enabled"
 	defaultConfigRegisterOTPEnabled        = "auth.register_otp_enabled"
@@ -65,7 +67,7 @@ func (h *HandlerUser) isRuntimeConfigEnabled(ctx context.Context, configKey stri
 	return h.AppConfigService.IsEnabled(ctx, configKey, fallback)
 }
 
-func buildAuthTokenResponse(accessToken string, refreshToken string) map[string]interface{} {
+func buildAuthTokenResponse(accessToken, refreshToken string) map[string]interface{} {
 	data := map[string]interface{}{
 		"access_token":     accessToken,
 		"token_type":       "Bearer",
@@ -82,7 +84,7 @@ func buildAuthTokenResponse(accessToken string, refreshToken string) map[string]
 
 func userMutationErrorResponse(logId uuid.UUID, err error) (int, *response.ApiResponse) {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return http.StatusNotFound, response.ErrorResponse(http.StatusNotFound, messages.MsgNotFound, logId, "user not found")
+		return http.StatusNotFound, response.ErrorResponse(http.StatusNotFound, messages.MsgNotFound, logId, userNotFoundMessage)
 	}
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return http.StatusBadRequest, response.ErrorResponse(http.StatusBadRequest, messages.MsgExists, logId, "email or phone already exists")
@@ -90,8 +92,8 @@ func userMutationErrorResponse(logId uuid.UUID, err error) (int, *response.ApiRe
 
 	errMsg := err.Error()
 	switch {
-	case errMsg == "user not found":
-		return http.StatusNotFound, response.ErrorResponse(http.StatusNotFound, messages.MsgNotFound, logId, "user not found")
+	case errMsg == userNotFoundMessage:
+		return http.StatusNotFound, response.ErrorResponse(http.StatusNotFound, messages.MsgNotFound, logId, userNotFoundMessage)
 	case errMsg == "invalid or expired token":
 		return http.StatusBadRequest, response.ErrorResponse(http.StatusBadRequest, messages.MsgSomethingWrong, logId, "invalid or expired reset token")
 	case strings.HasPrefix(errMsg, "access denied:"),
@@ -110,7 +112,7 @@ func userMutationErrorResponse(logId uuid.UUID, err error) (int, *response.ApiRe
 
 func impersonationErrorResponse(logId uuid.UUID, err error) (int, *response.ApiResponse) {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return http.StatusNotFound, response.ErrorResponse(http.StatusNotFound, messages.MsgNotFound, logId, "user not found")
+		return http.StatusNotFound, response.ErrorResponse(http.StatusNotFound, messages.MsgNotFound, logId, userNotFoundMessage)
 	}
 
 	errMsg := err.Error()

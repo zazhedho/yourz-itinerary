@@ -63,6 +63,20 @@ func TestStringHandlerWithGroupAndAttrs(t *testing.T) {
 	}
 }
 
+func TestStringHandlerPrefixesStoredAttributes(t *testing.T) {
+	var buf bytes.Buffer
+	handler := newStringHandler(&buf, slog.LevelDebug).WithAttrs([]slog.Attr{slog.String("log_id", "stored-log")})
+	record := slog.NewRecord(time.Date(2026, time.August, 3, 12, 0, 0, 0, time.UTC), slog.LevelInfo, "hello", 0)
+	record.AddAttrs(slog.String("user_id", "record-user"))
+
+	if err := handler.Handle(context.Background(), record); err != nil {
+		t.Fatalf("expected success, got %v", err)
+	}
+	if !strings.Contains(buf.String(), "[stored-log][record-user]") {
+		t.Fatalf("expected stored and record attributes in prefix, got %q", buf.String())
+	}
+}
+
 func TestLoggerPublicWritePaths(t *testing.T) {
 	t.Setenv("LOG_LEVEL", "6")
 	t.Setenv("LOG_FORMAT", "string")
@@ -80,7 +94,7 @@ func TestLoggerPublicWritePaths(t *testing.T) {
 	if attrs := callerAttrs(0); len(attrs) == 0 {
 		t.Fatal("expected caller attrs")
 	}
-	if got := normalizeSourceFile("pkg/logger/logger.go"); got == "" {
+	if normalizeSourceFile("pkg/logger/logger.go") == "" {
 		t.Fatal("expected normalized source file")
 	}
 	if logger := getLogger(); logger == nil {

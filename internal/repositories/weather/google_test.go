@@ -58,6 +58,17 @@ func TestGoogleWeatherProviderMapsDailyForecast(t *testing.T) {
 	}
 }
 
+func TestMapGoogleDailyForecastConvertsWindWithMissingTemperatures(t *testing.T) {
+	var day googleForecastDay
+	day.Daytime.Wind.Speed.Unit = "miles_per_hour"
+	day.Daytime.Wind.Speed.Value = 1
+
+	got := mapGoogleDailyForecast(day, "UTC", time.Date(2026, time.August, 2, 0, 0, 0, 0, time.UTC))
+	if got.WindSpeedKPH != 1.609344 || got.FeelsLikeMinC != nil || got.FeelsLikeMaxC != nil {
+		t.Fatalf("unexpected mapping for missing temperatures and mph wind: %+v", got)
+	}
+}
+
 func TestGoogleWeatherProviderMapsHourlyForecastWithoutPagination(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/forecast/hours:lookup" || r.URL.Query().Get("hours") != "24" || r.URL.Query().Get("pageToken") != "" {

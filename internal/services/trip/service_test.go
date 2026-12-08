@@ -231,6 +231,40 @@ func TestTripServiceValidationAndAccessErrors(t *testing.T) {
 	}
 }
 
+func TestUpdateTripValidatesAgainstExistingStartDate(t *testing.T) {
+	svc, tripRepo, _ := tripServiceForTest()
+	start := time.Date(2026, 8, 2, 0, 0, 0, 0, time.UTC)
+	tripRepo.trip = domaintrip.Trip{Id: "trip-1", StartDate: &start}
+
+	_, err := svc.UpdateTrip(context.Background(), "user-1", "trip-1", dto.UpdateTripRequest{
+		EndDate: "2026-08-01",
+	})
+	if !errors.Is(err, ErrInvalidDateRange) || tripRepo.updated {
+		t.Fatalf("update error=%v, trip persisted=%v", err, tripRepo.updated)
+	}
+}
+
+func TestUpdateTripSyncsExistingItineraryDays(t *testing.T) {
+	svc, tripRepo, dayRepo := tripServiceForTest()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	tripRepo.trip = domaintrip.Trip{Id: "trip-1", StartDate: &start}
+	dayRepo.days = []domainitineraryday.ItineraryDay{
+		{Id: "ignored-duplicate", DayNumber: 1, Date: &start},
+		{Id: "day-1", DayNumber: 1},
+		{Id: "day-3", DayNumber: 3},
+	}
+
+	_, err := svc.UpdateTrip(context.Background(), "user-1", "trip-1", dto.UpdateTripRequest{
+		EndDate: "2026-08-02",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !tripRepo.updated || dayRepo.updated != 1 || dayRepo.created != 1 || dayRepo.deleted != 1 {
+		t.Fatalf("trip updated=%v, day updates=%d, creates=%d, deletes=%d", tripRepo.updated, dayRepo.updated, dayRepo.created, dayRepo.deleted)
+	}
+}
+
 func TestNewTripService(t *testing.T) {
 	svc := NewTripService(nil, nil, nil, nil, nil)
 	if svc == nil {
@@ -400,12 +434,7 @@ func TestApplyTripAccessMetadata(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			detail := applyTripAccessMetadata(dtoTripDetailForTest(), tt.member)
 
-			if detail.CurrentMemberId != tt.member.Id {
-				t.Fatalf("expected current member id %s, got %s", tt.member.Id, detail.CurrentMemberId)
-			}
-			if detail.CurrentMemberRole != tt.wantRole {
-				t.Fatalf("expected role %s, got %s", tt.wantRole, detail.CurrentMemberRole)
-			}
+			assertCurrentTripMember(t, detail, tt.member.Id, tt.wantRole)
 			if detail.CanEdit != tt.wantEdit {
 				t.Fatalf("expected can_edit %v, got %v", tt.wantEdit, detail.CanEdit)
 			}
@@ -419,6 +448,16 @@ func TestApplyTripAccessMetadata(t *testing.T) {
 				t.Fatalf("expected can_leave %v, got %v", tt.wantLeave, detail.CanLeave)
 			}
 		})
+	}
+}
+
+func assertCurrentTripMember(t *testing.T, detail dto.TripDetailResponse, memberID, role string) {
+	t.Helper()
+	if detail.CurrentMemberId != memberID {
+		t.Fatalf("expected current member id %s, got %s", memberID, detail.CurrentMemberId)
+	}
+	if detail.CurrentMemberRole != role {
+		t.Fatalf("expected role %s, got %s", role, detail.CurrentMemberRole)
 	}
 }
 

@@ -1,5 +1,8 @@
 const UNSPLASH_API_URL = 'https://api.unsplash.com'
-const ACCESS_KEY = import.meta.env.VITE_UNSPLASH_ACCESS_KEY
+import { getRuntimeConfigValue } from '../utils/runtimeConfig'
+
+// Read at call time so the key can come from the runtime env-config.js (Docker) or the Vite env (dev).
+const getAccessKey = () => getRuntimeConfigValue('UNSPLASH_ACCESS_KEY', 'VITE_UNSPLASH_ACCESS_KEY')
 
 const defaultPhotos = [
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80',
@@ -33,7 +36,8 @@ export const getDestinationPhoto = async (destination, index = 0) => {
   }
 
   // If no access key or rate limit exceeded, return default
-  if (!ACCESS_KEY) {
+  const accessKey = getAccessKey()
+  if (!accessKey) {
     return defaultPhotos[index % defaultPhotos.length]
   }
 
@@ -42,7 +46,7 @@ export const getDestinationPhoto = async (destination, index = 0) => {
       `${UNSPLASH_API_URL}/search/photos?query=${encodeURIComponent(query + ' landmark')}&orientation=landscape&per_page=5`,
       {
         headers: {
-          Authorization: `Client-ID ${ACCESS_KEY}`,
+          Authorization: `Client-ID ${accessKey}`,
         },
       }
     )

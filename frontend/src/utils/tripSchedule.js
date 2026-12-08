@@ -1,5 +1,5 @@
 const calendarDay = (value) => {
-  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/)
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''))
   if (!match) return null
   const [, year, month, day] = match.map(Number)
   const date = new Date(Date.UTC(year, month - 1, day))

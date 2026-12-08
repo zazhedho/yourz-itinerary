@@ -42,7 +42,7 @@ func GetImpersonationMetadata(ctx *gin.Context) map[string]interface{} {
 	}
 }
 
-func MergeMetadata(base map[string]interface{}, extra map[string]interface{}) map[string]interface{} {
+func MergeMetadata(base, extra map[string]interface{}) map[string]interface{} {
 	if len(base) == 0 && len(extra) == 0 {
 		return nil
 	}

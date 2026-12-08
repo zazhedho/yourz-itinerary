@@ -19,6 +19,7 @@
 .form-card {
   display: grid;
   gap: 14px;
+  position: relative; border: 1px solid var(--color-hairline); border-radius: .25rem; background: var(--color-paper) var(--dots); box-shadow: var(--shadow-card);
 }
 
 label {
@@ -107,6 +108,7 @@ textarea:disabled {
   color: var(--color-paper);
   background: var(--color-primary);
   box-shadow: 0 4px 14px rgba(23, 59, 155, 0.2);
+  border-radius: .4rem; box-shadow: 0 2px 6px rgba(10, 64, 60, .3); font-weight: 800;
 }
 
 .button-primary:disabled {
@@ -121,6 +123,7 @@ textarea:disabled {
   color: var(--color-ink);
   background: var(--color-paper);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border: 1.5px solid var(--color-ink); border-radius: .4rem; background: transparent; color: var(--color-ink); font-weight: 700;
 }
 
 .form-grid {
@@ -165,6 +168,7 @@ textarea:disabled {
   gap: 6px;
   font-size: 14px;
   font-weight: 700;
+  font: 700 1.35rem/1 var(--font-handwriting);
 }
 
 .map-field-header small {
@@ -186,6 +190,8 @@ textarea:disabled {
   z-index: 70;
   display: grid;
   max-height: 240px;
+  margin: 0;
+  padding: 0;
   overflow-y: auto;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
@@ -193,7 +199,13 @@ textarea:disabled {
   box-shadow: var(--shadow-card);
 }
 
+.place-suggestions li::marker {
+  content: '';
+}
+
 .place-suggestion {
+  display: block;
+  width: 100%;
   min-height: 44px;
   border: 0;
   border-bottom: 1px solid var(--color-hairline);
@@ -205,7 +217,7 @@ textarea:disabled {
   font-weight: 700;
 }
 
-.place-suggestion:last-child {
+.place-suggestions li:last-child .place-suggestion {
   border-bottom: 0;
 }
 
@@ -228,6 +240,7 @@ textarea:disabled {
   color: var(--color-action);
   cursor: pointer;
   font-weight: 700;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 2px dashed var(--color-action); border-radius: .5rem; color: var(--color-action); font-weight: 800; cursor: pointer;
 }
 
 .coordinates-disclosure summary::before {
@@ -245,7 +258,7 @@ textarea:disabled {
 }
 
 .form-heading { display: flex; align-items: center; gap: var(--space-3); }
-.form-heading h1 { margin: 0; }
+.form-heading h1 { margin: 0; font: 700 clamp(2.2rem, 8vw, 3rem)/1 var(--font-handwriting); }
 .form-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--color-action); background: transparent; border: 0; cursor: pointer; }
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .form-actions button { min-height: 44px; }
@@ -272,15 +285,11 @@ textarea:disabled {
 .role-help { display: grid; gap: 6px; padding: 10px 12px; color: var(--color-ink); background: var(--color-card); font-size: 14px; line-height: 1.45; }
 
 /* ===== Jurnal Lapangan: forms as a new journal page ===== */
-.form-heading h1 { font: 700 clamp(2.2rem, 8vw, 3rem)/1 var(--font-handwriting); }
-.form-card { position: relative; border: 1px solid var(--color-hairline); border-radius: .25rem; background: var(--color-paper) var(--dots); box-shadow: var(--shadow-card); }
 .form-card::before { content: ''; position: absolute; top: -.6rem; right: 1.5rem; width: 4.5rem; height: 1.1rem; background: var(--washi-sky); opacity: .9; transform: rotate(2deg); clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 100% 100%, 12% 100%, 8% 90%, 4% 100%, 0 92%); }
 .form-card label { font-weight: 700; }
 .form-card input, .form-card textarea, .form-card select { border: 1.5px solid var(--color-ink); background: #fff; border-radius: .35rem; }
 .form-card input:focus-visible, .form-card textarea:focus-visible, .form-card select:focus-visible { box-shadow: 0 0 0 3px var(--color-now); }
-.button-primary { border-radius: .4rem; box-shadow: 0 2px 6px rgba(10, 64, 60, .3); font-weight: 800; }
 .button-primary:active { opacity: .92; }
-.button-secondary { border: 1.5px solid var(--color-ink); border-radius: .4rem; background: transparent; color: var(--color-ink); font-weight: 700; }
 .danger-button { background: var(--color-danger); box-shadow: 0 2px 6px rgba(125, 21, 32, .3); }
 @media (prefers-reduced-motion: reduce) { .form-card::before { transform: none; } }
 
@@ -293,6 +302,4 @@ textarea:disabled {
 .trips-empty { display: grid; justify-items: start; gap: .75rem; padding: 1.5rem 1.25rem; border: 1px solid var(--color-hairline); border-radius: .25rem; background: var(--color-paper) var(--dots); box-shadow: var(--shadow-card); }
 .trips-empty-route { width: min(15rem, 100%); color: var(--color-action); }
 .trips-empty p { margin: 0; font: 700 1.7rem/1.15 var(--font-handwriting); color: var(--color-ink); }
-.map-field-header span { font: 700 1.35rem/1 var(--font-handwriting); }
-.coordinates-disclosure summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 2px dashed var(--color-action); border-radius: .5rem; color: var(--color-action); font-weight: 800; cursor: pointer; }
 .map-placeholder { min-height: 14rem; border: 1.5px dashed var(--color-muted); border-radius: .25rem; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(15, 92, 87, .05) 10px 11px), var(--color-soft); color: var(--color-body); font: 400 1.35rem/1.2 var(--font-handwriting); }
