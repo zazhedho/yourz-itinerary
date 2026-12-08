@@ -23,7 +23,7 @@ const icons = {
 
 const ItemWeather = ({ weather, onOpen }) => {
   const { t } = useT()
-  if (!weather || weather.status !== 'available') return null
+  if (weather?.status !== 'available') return null
   const Icon = icons[weather.condition_code] || CloudSun
   const isHourly = weather.forecast_type === 'hourly'
   const temperature = isHourly

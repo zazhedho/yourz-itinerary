@@ -191,8 +191,5 @@ func TestTripMemberErrorsDistinct(t *testing.T) {
 }
 
 func TestAddMemberNormalizesRole(t *testing.T) {
-	svc := NewTripMemberService(nil, nil, nil)
-	if svc == nil {
-		t.Fatal("NewTripMemberService returned nil")
-	}
+	TestNewTripMemberService(t)
 }

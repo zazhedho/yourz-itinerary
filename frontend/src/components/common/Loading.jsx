@@ -1,8 +1,8 @@
 const Loading = ({ label = 'Memuat data...' }) => (
-  <div className="loading-state" role="status">
+  <output className="loading-state">
     <span className="loading-dot" />
     <span>{label}</span>
-  </div>
+  </output>
 )
 
 export default Loading

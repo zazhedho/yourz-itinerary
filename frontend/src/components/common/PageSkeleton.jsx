@@ -1,5 +1,5 @@
 const PageSkeleton = ({ label = 'Memuat data', rows = 3 }) => (
-  <section aria-label={label} className="screen-stack skeleton-screen" role="status">
+  <output aria-label={label} className="screen-stack skeleton-screen">
     <div className="skeleton-header">
       <span />
       <strong />
@@ -11,7 +11,7 @@ const PageSkeleton = ({ label = 'Memuat data', rows = 3 }) => (
         <em />
       </div>
     ))}
-  </section>
+  </output>
 )
 
 export default PageSkeleton

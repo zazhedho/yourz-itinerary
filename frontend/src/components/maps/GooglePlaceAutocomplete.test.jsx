@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,7 +8,7 @@ vi.mock('../../i18n/useT', () => ({ useT: () => ({ t: (key) => key }) }))
 
 const fetchAutocompleteSuggestions = vi.fn()
 
-const ControlledAutocomplete = () => {
+const ControlledAutocomplete = ({ onPlaceSelect = () => {} }) => {
   const [value, setValue] = useState('')
 
   return (
@@ -17,7 +17,7 @@ const ControlledAutocomplete = () => {
       name="location_name"
       value={value}
       onChange={(event) => setValue(event.target.value)}
-      onPlaceSelect={() => {}}
+      onPlaceSelect={onPlaceSelect}
     />
   )
 }
@@ -58,6 +58,27 @@ describe('GooglePlaceAutocomplete', () => {
     })
 
     expect(fetchAutocompleteSuggestions).not.toHaveBeenCalled()
+  })
+
+  it.each(['click', 'Enter'])('selects a native list suggestion via %s', async (method) => {
+    const place = { displayName: 'Monas', fetchFields: vi.fn().mockResolvedValue(undefined) }
+    const onPlaceSelect = vi.fn()
+    fetchAutocompleteSuggestions.mockResolvedValue({
+      suggestions: [{ placePrediction: { text: 'Monas', placeId: 'monas', toPlace: () => place } }],
+    })
+    render(<ControlledAutocomplete onPlaceSelect={onPlaceSelect} />)
+    await act(async () => { await vi.runAllTimersAsync() })
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Mon' } })
+    await act(async () => { await vi.advanceTimersByTimeAsync(250) })
+    const option = within(screen.getByRole('list')).getByRole('button', { name: 'Monas' })
+
+    if (method === 'click') fireEvent.click(option)
+    else fireEvent.keyDown(input, { key: 'Enter' })
+    await act(async () => { await Promise.resolve() })
+
+    expect(onPlaceSelect).toHaveBeenCalledWith(place)
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
   it('searches only after the user types', async () => {

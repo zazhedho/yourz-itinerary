@@ -2,7 +2,7 @@ export const formatDate = (dateString, locale = 'id-ID') => {
   if (!dateString) return ''
   try {
     const date = new Date(dateString)
-    if (isNaN(date.getTime())) return dateString
+    if (Number.isNaN(date.getTime())) return dateString
     return new Intl.DateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
@@ -58,7 +58,7 @@ export const formatShortDateTime = (dateString) => {
   if (!dateString) return ''
   try {
     const date = new Date(dateString)
-    if (isNaN(date.getTime())) return dateString
+    if (Number.isNaN(date.getTime())) return dateString
     return new Intl.DateTimeFormat('id-ID', {
       day: 'numeric',
       month: 'short',

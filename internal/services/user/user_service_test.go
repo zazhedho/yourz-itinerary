@@ -258,6 +258,21 @@ func TestUpdateRejectsSuperadminAssignmentForNonSuperadmin(t *testing.T) {
 	}
 }
 
+func TestUpdatePersistsNormalizedRoleAndRoleID(t *testing.T) {
+	userRepo := &userRepoMock{user: domainuser.Users{Id: "user-1", Role: utils.RoleMember}}
+	service := NewUserService(userRepo, &authRepoMock{}, &roleRepoUserMock{roles: map[string]domainrole.Role{
+		utils.RoleAdmin: {Id: "role-admin", Name: utils.RoleAdmin},
+	}}, &permissionRepoUserMock{})
+
+	_, err := service.Update(authContext("editor-1", "Editor User", utils.RoleAdmin, "users:assign_role"), "user-1", dto.UserUpdate{Role: " ADMIN "})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if userRepo.updated.Role != utils.RoleAdmin || userRepo.updated.RoleId == nil || *userRepo.updated.RoleId != "role-admin" {
+		t.Fatalf("unexpected persisted role %q with role ID %v", userRepo.updated.Role, userRepo.updated.RoleId)
+	}
+}
+
 func TestRegisterUserNormalizesEmailToLowercase(t *testing.T) {
 	service := &ServiceUser{
 		UserRepo:      &userRepoMock{},
@@ -986,8 +1001,28 @@ func TestUserServiceErrorBranches(t *testing.T) {
 		t.Fatalf("expected update error, got %v", err)
 	}
 
-	service = NewUserService(&userRepoMock{user: domainuser.Users{Id: "user-1", Password: string(oldPassword)}, updateErr: errors.New("update failed")}, &authRepoMock{}, &roleRepoUserMock{}, &permissionRepoUserMock{})
-	_, err = service.ChangePassword(context.Background(), "user-1", dto.ChangePassword{CurrentPassword: "OldPassword1!", NewPassword: "NewPassword1!"})
+	resetUser := domainuser.Users{Id: "user-1", Email: "jane@example.com", Password: string(oldPassword), Role: utils.RoleMember}
+	checkUserServicePasswordErrors(t, resetUser)
+
+	logoutToken, err := utils.GenerateJwt(&resetUser, "logout-test")
+	if err != nil {
+		t.Fatalf("generate logout token: %v", err)
+	}
+	service = NewUserService(&userRepoMock{}, &authRepoMock{err: errors.New("blacklist failed")}, &roleRepoUserMock{}, &permissionRepoUserMock{})
+	if err := service.LogoutUser(context.Background(), logoutToken); err == nil || err.Error() != "blacklist failed" {
+		t.Fatalf("expected logout store error, got %v", err)
+	}
+
+	service = NewUserService(&userRepoMock{getAllErr: errors.New("list failed")}, &authRepoMock{}, &roleRepoUserMock{}, &permissionRepoUserMock{})
+	if _, _, err := service.GetAllUsers(context.Background(), filter.BaseParams{}); err == nil || err.Error() != "list failed" {
+		t.Fatalf("expected get all error, got %v", err)
+	}
+}
+
+func checkUserServicePasswordErrors(t *testing.T, resetUser domainuser.Users) {
+	t.Helper()
+	service := NewUserService(&userRepoMock{user: domainuser.Users{Id: "user-1", Password: resetUser.Password}, updateErr: errors.New("update failed")}, &authRepoMock{}, &roleRepoUserMock{}, &permissionRepoUserMock{})
+	_, err := service.ChangePassword(context.Background(), "user-1", dto.ChangePassword{CurrentPassword: "OldPassword1!", NewPassword: "NewPassword1!"})
 	if err == nil || err.Error() != "update failed" {
 		t.Fatalf("expected change password update error, got %v", err)
 	}
@@ -1008,7 +1043,6 @@ func TestUserServiceErrorBranches(t *testing.T) {
 		t.Fatalf("expected invalid token error, got %v", err)
 	}
 
-	resetUser := domainuser.Users{Id: "user-1", Email: "jane@example.com", Password: string(oldPassword), Role: utils.RoleMember}
 	resetToken, err := utils.GenerateJwt(&resetUser, "reset_password")
 	if err != nil {
 		t.Fatalf("generate reset token: %v", err)
@@ -1025,20 +1059,6 @@ func TestUserServiceErrorBranches(t *testing.T) {
 	service = NewUserService(&userRepoMock{emailErr: gorm.ErrRecordNotFound}, &authRepoMock{}, &roleRepoUserMock{}, &permissionRepoUserMock{})
 	if err := service.ResetPasswordByEmail(context.Background(), "missing@example.com", "Password1!"); err == nil || err.Error() != "user not found" {
 		t.Fatalf("expected reset by email missing user, got %v", err)
-	}
-
-	logoutToken, err := utils.GenerateJwt(&resetUser, "logout-test")
-	if err != nil {
-		t.Fatalf("generate logout token: %v", err)
-	}
-	service = NewUserService(&userRepoMock{}, &authRepoMock{err: errors.New("blacklist failed")}, &roleRepoUserMock{}, &permissionRepoUserMock{})
-	if err := service.LogoutUser(context.Background(), logoutToken); err == nil || err.Error() != "blacklist failed" {
-		t.Fatalf("expected logout store error, got %v", err)
-	}
-
-	service = NewUserService(&userRepoMock{getAllErr: errors.New("list failed")}, &authRepoMock{}, &roleRepoUserMock{}, &permissionRepoUserMock{})
-	if _, _, err := service.GetAllUsers(context.Background(), filter.BaseParams{}); err == nil || err.Error() != "list failed" {
-		t.Fatalf("expected get all error, got %v", err)
 	}
 }
 

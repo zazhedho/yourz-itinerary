@@ -11,6 +11,9 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+const nameOrder = "name ASC"
+const activeCodeCondition = "code = ? AND deleted_at IS NULL"
+
 type repo struct {
 	DB *gorm.DB
 }
@@ -20,38 +23,42 @@ func NewLocationRepo(db *gorm.DB) interfacelocation.RepoLocationInterface {
 }
 
 func (r *repo) ListProvinces(ctx context.Context) (ret []domainlocation.Province, err error) {
-	err = r.DB.WithContext(ctx).Where("deleted_at IS NULL").Order("name ASC").Find(&ret).Error
+	err = r.DB.WithContext(ctx).Where("deleted_at IS NULL").Order(nameOrder).Find(&ret).Error
 	return
 }
 
 func (r *repo) ListCitiesByProvince(ctx context.Context, provinceCode string) (ret []domainlocation.City, err error) {
-	err = r.DB.WithContext(ctx).Where("province_code = ? AND deleted_at IS NULL", provinceCode).Order("name ASC").Find(&ret).Error
+	err = r.DB.WithContext(ctx).Where("province_code = ? AND deleted_at IS NULL", provinceCode).Order(nameOrder).Find(&ret).Error
 	return
 }
 
 func (r *repo) ListDistrictsByCity(ctx context.Context, cityCode string) (ret []domainlocation.District, err error) {
-	err = r.DB.WithContext(ctx).Where("city_code = ? AND deleted_at IS NULL", cityCode).Order("name ASC").Find(&ret).Error
+	err = r.DB.WithContext(ctx).Where("city_code = ? AND deleted_at IS NULL", cityCode).Order(nameOrder).Find(&ret).Error
 	return
 }
 
 func (r *repo) ListVillagesByDistrict(ctx context.Context, districtCode string) (ret []domainlocation.Village, err error) {
-	err = r.DB.WithContext(ctx).Where("district_code = ? AND deleted_at IS NULL", districtCode).Order("name ASC").Find(&ret).Error
+	err = r.DB.WithContext(ctx).Where("district_code = ? AND deleted_at IS NULL", districtCode).Order(nameOrder).Find(&ret).Error
 	return
 }
 
 func (r *repo) GetProvinceByCode(ctx context.Context, code string) (ret domainlocation.Province, err error) {
-	err = r.DB.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", code).First(&ret).Error
+	err = r.getByCode(ctx, code, &ret)
 	return
 }
 
 func (r *repo) GetCityByCode(ctx context.Context, code string) (ret domainlocation.City, err error) {
-	err = r.DB.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", code).First(&ret).Error
+	err = r.getByCode(ctx, code, &ret)
 	return
 }
 
 func (r *repo) GetDistrictByCode(ctx context.Context, code string) (ret domainlocation.District, err error) {
-	err = r.DB.WithContext(ctx).Where("code = ? AND deleted_at IS NULL", code).First(&ret).Error
+	err = r.getByCode(ctx, code, &ret)
 	return
+}
+
+func (r *repo) getByCode(ctx context.Context, code string, result interface{}) error {
+	return r.DB.WithContext(ctx).Where(activeCodeCondition, code).First(result).Error
 }
 
 func (r *repo) UpsertProvinces(ctx context.Context, items []domainlocation.Province) error {
@@ -110,61 +117,42 @@ func (r *repo) upsert(ctx context.Context, conflictColumn string, values interfa
 	switch items := values.(type) {
 	case []domainlocation.Province:
 		for i := range items {
-			if items[i].ID == "" {
-				items[i].ID = utils.CreateUUID()
-			}
-			if items[i].CreatedAt.IsZero() {
-				items[i].CreatedAt = now
-			}
-			items[i].UpdatedAt = &now
+			prepareUpsertMetadata(&items[i].ID, &items[i].CreatedAt, &items[i].UpdatedAt, &now)
 		}
-		return r.DB.WithContext(ctx).Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: conflictColumn}},
-			DoUpdates: clause.AssignmentColumns([]string{"name", "updated_at", "deleted_at"}),
-		}).Create(&items).Error
+		return r.upsertRows(ctx, conflictColumn, []string{"name", "updated_at", "deleted_at"}, &items)
 	case []domainlocation.City:
 		for i := range items {
-			if items[i].ID == "" {
-				items[i].ID = utils.CreateUUID()
-			}
-			if items[i].CreatedAt.IsZero() {
-				items[i].CreatedAt = now
-			}
-			items[i].UpdatedAt = &now
+			prepareUpsertMetadata(&items[i].ID, &items[i].CreatedAt, &items[i].UpdatedAt, &now)
 		}
-		return r.DB.WithContext(ctx).Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: conflictColumn}},
-			DoUpdates: clause.AssignmentColumns([]string{"province_code", "name", "updated_at", "deleted_at"}),
-		}).Create(&items).Error
+		return r.upsertRows(ctx, conflictColumn, []string{"province_code", "name", "updated_at", "deleted_at"}, &items)
 	case []domainlocation.District:
 		for i := range items {
-			if items[i].ID == "" {
-				items[i].ID = utils.CreateUUID()
-			}
-			if items[i].CreatedAt.IsZero() {
-				items[i].CreatedAt = now
-			}
-			items[i].UpdatedAt = &now
+			prepareUpsertMetadata(&items[i].ID, &items[i].CreatedAt, &items[i].UpdatedAt, &now)
 		}
-		return r.DB.WithContext(ctx).Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: conflictColumn}},
-			DoUpdates: clause.AssignmentColumns([]string{"city_code", "name", "updated_at", "deleted_at"}),
-		}).Create(&items).Error
+		return r.upsertRows(ctx, conflictColumn, []string{"city_code", "name", "updated_at", "deleted_at"}, &items)
 	case []domainlocation.Village:
 		for i := range items {
-			if items[i].ID == "" {
-				items[i].ID = utils.CreateUUID()
-			}
-			if items[i].CreatedAt.IsZero() {
-				items[i].CreatedAt = now
-			}
-			items[i].UpdatedAt = &now
+			prepareUpsertMetadata(&items[i].ID, &items[i].CreatedAt, &items[i].UpdatedAt, &now)
 		}
-		return r.DB.WithContext(ctx).Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: conflictColumn}},
-			DoUpdates: clause.AssignmentColumns([]string{"district_code", "name", "updated_at", "deleted_at"}),
-		}).Create(&items).Error
+		return r.upsertRows(ctx, conflictColumn, []string{"district_code", "name", "updated_at", "deleted_at"}, &items)
 	default:
 		return nil
 	}
+}
+
+func prepareUpsertMetadata(id *string, createdAt *time.Time, updatedAt **time.Time, now *time.Time) {
+	if *id == "" {
+		*id = utils.CreateUUID()
+	}
+	if createdAt.IsZero() {
+		*createdAt = *now
+	}
+	*updatedAt = now
+}
+
+func (r *repo) upsertRows(ctx context.Context, conflictColumn string, updateColumns []string, values interface{}) error {
+	return r.DB.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: conflictColumn}},
+		DoUpdates: clause.AssignmentColumns(updateColumns),
+	}).Create(values).Error
 }

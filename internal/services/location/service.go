@@ -344,7 +344,7 @@ func (s *LocationService) sync(ctx context.Context, req dto.SyncLocationRequest,
 		if err := s.Repo.UpsertProvinces(ctx, provinces); err != nil {
 			return syncProgress{}, err
 		}
-		locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.ProvinceKey())
+		locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.ProvinceKey())
 		return syncProgress{
 			Message:       "Province sync completed",
 			ProvinceCount: len(provinces),
@@ -358,7 +358,7 @@ func (s *LocationService) sync(ctx context.Context, req dto.SyncLocationRequest,
 		if err := s.Repo.UpsertCities(ctx, cities); err != nil {
 			return syncProgress{}, err
 		}
-		locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.CityKey(req.ProvinceCode))
+		locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.CityKey(req.ProvinceCode))
 		return syncProgress{
 			Message:   "City sync completed",
 			CityCount: len(cities),
@@ -372,7 +372,7 @@ func (s *LocationService) sync(ctx context.Context, req dto.SyncLocationRequest,
 		if err := s.Repo.UpsertDistricts(ctx, districts); err != nil {
 			return syncProgress{}, err
 		}
-		locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.DistrictKey(req.CityCode))
+		locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.DistrictKey(req.CityCode))
 		return syncProgress{
 			Message:       "District sync completed",
 			DistrictCount: len(districts),
@@ -386,7 +386,7 @@ func (s *LocationService) sync(ctx context.Context, req dto.SyncLocationRequest,
 		if err := s.Repo.UpsertVillages(ctx, villages); err != nil {
 			return syncProgress{}, err
 		}
-		locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.VillageKey(req.DistrictCode))
+		locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.VillageKey(req.DistrictCode))
 		return syncProgress{
 			Message:      "Village sync completed",
 			VillageCount: len(villages),
@@ -407,84 +407,83 @@ func (s *LocationService) syncAll(ctx context.Context, year string, progress fun
 	if err := s.Repo.UpsertProvinces(ctx, provinces); err != nil {
 		return syncProgress{}, err
 	}
-	locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.ProvinceKey())
+	locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.ProvinceKey())
 
-	var (
-		cityCount     int
-		districtCount int
-		villageCount  int
-	)
-	progress(syncProgress{
-		Message:       "Provinces synced",
-		ProvinceCount: len(provinces),
-	})
+	counts := syncProgress{Message: "Provinces synced", ProvinceCount: len(provinces)}
+	progress(counts)
 
 	for provinceIndex, province := range provinces {
-		cities, err := s.fetchCities(ctx, year, province.Code)
-		if err != nil {
+		if err := s.syncProvince(ctx, year, province, provinceIndex, progress, &counts); err != nil {
 			return syncProgress{}, err
-		}
-		if len(cities) > 0 {
-			if err := s.Repo.UpsertCities(ctx, cities); err != nil {
-				return syncProgress{}, err
-			}
-			cityCount += len(cities)
-			locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.CityKey(province.Code))
-		}
-
-		progress(syncProgress{
-			Message:       fmt.Sprintf("Processed province %d/%d: %s", provinceIndex+1, len(provinces), province.Name),
-			ProvinceCount: len(provinces),
-			CityCount:     cityCount,
-			DistrictCount: districtCount,
-			VillageCount:  villageCount,
-		})
-
-		for cityIndex, city := range cities {
-			districts, err := s.fetchDistricts(ctx, year, province.Code, city.Code)
-			if err != nil {
-				return syncProgress{}, err
-			}
-			if len(districts) > 0 {
-				if err := s.Repo.UpsertDistricts(ctx, districts); err != nil {
-					return syncProgress{}, err
-				}
-				districtCount += len(districts)
-				locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.DistrictKey(city.Code))
-			}
-
-			for _, district := range districts {
-				villages, err := s.fetchVillages(ctx, year, province.Code, city.Code, district.Code)
-				if err != nil {
-					return syncProgress{}, err
-				}
-				if len(villages) > 0 {
-					if err := s.Repo.UpsertVillages(ctx, villages); err != nil {
-						return syncProgress{}, err
-					}
-					villageCount += len(villages)
-					locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.VillageKey(district.Code))
-				}
-			}
-
-			progress(syncProgress{
-				Message:       fmt.Sprintf("Processed city %d/%d in province %s", cityIndex+1, len(cities), province.Name),
-				ProvinceCount: len(provinces),
-				CityCount:     cityCount,
-				DistrictCount: districtCount,
-				VillageCount:  villageCount,
-			})
 		}
 	}
 
-	locationcache.DeleteKeys(context.Background(), s.Redis, locationcache.Prefix())
-	return syncProgress{
-		Message:       "Full location sync completed",
-		ProvinceCount: len(provinces),
-		CityCount:     cityCount,
-		DistrictCount: districtCount,
-		VillageCount:  villageCount,
-	}, nil
+	locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.Prefix())
+	counts.Message = "Full location sync completed"
+	return counts, nil
+}
+
+func (s *LocationService) syncProvince(ctx context.Context, year string, province domainlocation.Province, provinceIndex int, progress func(syncProgress), counts *syncProgress) error {
+	cities, err := s.fetchCities(ctx, year, province.Code)
+	if err != nil {
+		return err
+	}
+	if len(cities) > 0 {
+		if err := s.Repo.UpsertCities(ctx, cities); err != nil {
+			return err
+		}
+		counts.CityCount += len(cities)
+		locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.CityKey(province.Code))
+	}
+
+	counts.Message = fmt.Sprintf("Processed province %d/%d: %s", provinceIndex+1, counts.ProvinceCount, province.Name)
+	progress(*counts)
+
+	for cityIndex, city := range cities {
+		if err := s.syncCity(ctx, year, province, city, counts); err != nil {
+			return err
+		}
+		counts.Message = fmt.Sprintf("Processed city %d/%d in province %s", cityIndex+1, len(cities), province.Name)
+		progress(*counts)
+	}
+	return nil
+}
+
+func (s *LocationService) syncCity(ctx context.Context, year string, province domainlocation.Province, city domainlocation.City, counts *syncProgress) error {
+	districts, err := s.fetchDistricts(ctx, year, province.Code, city.Code)
+	if err != nil {
+		return err
+	}
+	if len(districts) > 0 {
+		if err := s.Repo.UpsertDistricts(ctx, districts); err != nil {
+			return err
+		}
+		counts.DistrictCount += len(districts)
+		locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.DistrictKey(city.Code))
+	}
+
+	for _, district := range districts {
+		if err := s.syncDistrict(ctx, year, province.Code, city.Code, district, counts); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *LocationService) syncDistrict(ctx context.Context, year, provinceCode, cityCode string, district domainlocation.District, counts *syncProgress) error {
+	villages, err := s.fetchVillages(ctx, year, provinceCode, cityCode, district.Code)
+	if err != nil {
+		return err
+	}
+	if len(villages) == 0 {
+		return nil
+	}
+	if err := s.Repo.UpsertVillages(ctx, villages); err != nil {
+		return err
+	}
+	counts.VillageCount += len(villages)
+	locationcache.DeleteKeys(context.WithoutCancel(ctx), s.Redis, locationcache.VillageKey(district.Code))
+	return nil
 }
 
 func (s *LocationService) fetchProvinces(ctx context.Context, year string) ([]domainlocation.Province, error) {

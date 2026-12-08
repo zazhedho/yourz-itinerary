@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import DayTimeline from '../../components/itinerary/DayTimeline'
 import ErrorBanner from '../../components/common/ErrorBanner'
+import Modal from '../../components/common/Modal'
 import PageSkeleton from '../../components/common/PageSkeleton'
 import RetryState from '../../components/common/RetryState'
 import TripMapOverview from '../../components/maps/TripMapOverview'
@@ -19,6 +20,113 @@ import { getResponseData } from '../../services/api'
 import { formatDate, formatDateRange, formatMoney, formatTime } from '../../utils/formatters'
 import { getTripAccess } from '../../utils/tripAccess'
 import { countdown, nextActivity, tripStatus } from '../../utils/tripSchedule'
+
+const memberName = (member) => member.user_name || member.user_email || member.user_id
+
+const MemberAvatar = ({ member, locale }) => (
+  <span className="avatar">
+    {member.avatar_url ? <img src={member.avatar_url} alt="" /> : String(memberName(member) || '').trim().charAt(0).toLocaleUpperCase(locale)}
+  </span>
+)
+
+const getStripLabel = (status, next, t, locale) => {
+  if (next && countdown(next.day.date) !== 0) return next.day.title || formatDate(next.day.date, locale)
+  if (status === 'past' || status === 'upcoming') return t(status)
+  return t(next ? 'today' : 'itinerary')
+}
+
+const getEmptyStripLabel = (status, startDate, t) => {
+  if (status === 'past') return t('tripEnded')
+  if (status === 'upcoming') return `${t('startsIn')} ${countdown(startDate)} ${t('days')}`
+  return t('noNextActivity')
+}
+
+const getActivityMapLink = (item) => {
+  const hasCoordinates = item.latitude != null && item.longitude != null
+  const query = hasCoordinates ? [item.latitude, item.longitude].join(',') : item.location_name
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+}
+
+const formatActivityTemperature = (forecast) => {
+  if (forecast.forecast_type === 'hourly') return `${Math.round(forecast.temperature_c)}°C`
+  return `${Math.round(forecast.min_temperature_c)}–${Math.round(forecast.max_temperature_c)}°C`
+}
+
+const NextActivityDetails = ({ item, forecast, t }) => (
+  <div>
+    <time>{formatTime(item.start_time) || '––:––'}</time>
+    <strong className="highlight">{item.title}</strong>
+    {forecast && <span>{t('weatherForecast')}: {formatActivityTemperature(forecast)}</span>}
+    {item.location_name && <span>{item.location_name} <a href={getActivityMapLink(item)} target="_blank" rel="noopener noreferrer">{t('openMap')}</a></span>}
+  </div>
+)
+
+const TodayStrip = ({ trip, days, weatherByDay, t, locale }) => {
+  const status = tripStatus(trip)
+  const next = status === 'past' ? null : nextActivity(days)
+  const label = getStripLabel(status, next, t, locale)
+  const forecast = next && weatherByDay[next.day.id]?.data?.items?.find((item) => item.item_id === next.item.id && item.status === 'available')
+
+  return (
+    <section className="today-strip" aria-label={label}>
+      <span className="today-label">{label}</span>
+      {next ? <NextActivityDetails item={next.item} forecast={forecast} t={t} /> : <strong>{getEmptyStripLabel(status, trip.start_date, t)}</strong>}
+    </section>
+  )
+}
+
+const TripSettings = ({ trip, access, dayCount, itemCount, onDismiss, runAction, navigate, t }) => {
+  const closeRef = useRef(null)
+
+  const leaveTrip = async () => {
+    onDismiss()
+    await runAction(t('leaveTrip'), `${trip.title}: ${t('memberLosesAccess')}`, async () => {
+      await tripMemberService.leaveTrip(trip.id)
+      return navigate('/trips', { replace: true })
+    })
+  }
+
+  const deleteTrip = async () => {
+    onDismiss()
+    await runAction(t('deleteTrip'), `${trip.title}: ${dayCount} ${t('days')}, ${itemCount} ${t('activitiesDeleted')}`, async () => {
+      await tripService.delete(trip.id)
+      return navigate('/trips', { replace: true })
+    })
+  }
+
+  return (
+    <Modal className="dialog-backdrop" initialFocus={closeRef} labelledBy="trip-settings-title" onDismiss={onDismiss}>
+      <div className="dialog-card">
+        <div className="trip-settings-heading">
+          <h2 id="trip-settings-title">{t('tripSettings')}</h2>
+          <button type="button" aria-label={t('close')} onClick={onDismiss} ref={closeRef}><X aria-hidden="true" /></button>
+        </div>
+        {access.canEdit && <Link className="settings-row" to={`/trips/${trip.id}/edit`}><Pencil aria-hidden="true" size={20} />{t('editTrip')}</Link>}
+        {access.canLeave && <button className="settings-row" type="button" onClick={leaveTrip}><LogOut aria-hidden="true" size={20} />{t('leaveTrip')}</button>}
+        {access.canDelete && <button className="settings-row settings-row--danger" type="button" onClick={deleteTrip}><Trash2 aria-hidden="true" size={20} />{t('deleteTrip')}</button>}
+      </div>
+    </Modal>
+  )
+}
+
+const TripMembers = ({ tripId, members, canManage, onRemove, show, t, locale }) => (
+  <section id="trip-member-list" hidden={!show} className="trip-members">
+    <h2>{t('membersTitle')}</h2>
+    <p>{t('roleLegend')}</p>
+    {members.map((member) => (
+      <article key={member.id} className="trip-member">
+        <MemberAvatar member={member} locale={locale} />
+        <span><strong>{memberName(member)}</strong><small>{t(member.role)}</small></span>
+        {canManage && member.role !== 'owner' && (
+          <span className="trip-member-actions">
+            <Link className="chip-action" state={{ member }} to={`/trips/${tripId}/members/${member.id}/role`}>{t('editRole')}</Link>
+            <button className="chip-action chip-action--danger" type="button" onClick={() => onRemove(member)}>{t('removeMember')}</button>
+          </span>
+        )}
+      </article>
+    ))}
+  </section>
+)
 
 const TripDetail = () => {
   const { tripId } = useParams()
@@ -62,16 +170,20 @@ const TripDetail = () => {
   const access = getTripAccess(trip, user)
   const itemCount = days.reduce((total, day) => total + (day.items || []).length, 0)
   const cost = trip.total_cost_estimate ?? days.reduce((total, day) => total + (day.items || []).reduce((sum, item) => sum + Number(item.cost_estimate || 0), 0), 0)
-  const status = tripStatus(trip)
-  const next = status === 'past' ? null : nextActivity(days)
-  const stripLabel = next && countdown(next.day.date) !== 0 ? (next.day.title || formatDate(next.day.date, locale)) : t(status === 'upcoming' ? 'upcoming' : status === 'past' ? 'past' : next ? 'today' : 'itinerary')
-  const nextWeather = next && weatherByDay[next.day.id]?.data?.items?.find((item) => item.item_id === next.item.id && item.status === 'available')
-  const name = (member) => member.user_name || member.user_email || member.user_id
   const runAction = async (title, message, action) => {
-    if (!await confirm({ title, message, confirmLabel: title, cancelLabel: t('cancel'), danger: true })) return
-    try { setError(''); await action() } catch { setError(t('actionFailed')) }
+    try {
+      if (!await confirm({ title, message, confirmLabel: title, cancelLabel: t('cancel'), danger: true })) return
+      setError('')
+      await action()
+    } catch {
+      setError(t('actionFailed'))
+    }
   }
-  const deleteDay = (day) => runAction(t('deleteDay'), `${day.title || `${t('day')} ${day.day_number}`}: ${(day.items || []).length} ${t('activitiesDeleted')}`, async () => { await itineraryDayService.delete(day.id); await loadTrip() })
+  const removeMember = (member) => runAction(t('removeMember'), `${memberName(member)}: ${t('memberLosesAccess')}`, async () => {
+    await tripMemberService.remove(trip.id, member.id)
+    await loadTrip()
+  })
+  const deleteDay = (day) => runAction(t('deleteDay'), `${day.title || [t('day'), day.day_number].join(' ')}: ${(day.items || []).length} ${t('activitiesDeleted')}`, async () => { await itineraryDayService.delete(day.id); await loadTrip() })
   const deleteItem = (item) => runAction(t('deleteActivity'), `${item.title}: ${t('activityDeleted')}`, async () => { await itineraryItemService.delete(item.id); await loadTrip() })
   const lastDate = days.map((day) => day.date?.slice(0, 10)).filter(Boolean).sort().at(-1) || trip.start_date?.slice(0, 10)
   const nextDate = lastDate ? new Date(`${lastDate}T12:00:00`) : null
@@ -81,14 +193,14 @@ const TripDetail = () => {
     <header className="trip-detail-header">
       <div className="trip-header-actions"><Link to="/trips" aria-label={t('backTrips')}><ArrowLeft aria-hidden="true" /></Link><button type="button" aria-label={t('tripSettings')} onClick={() => setShowSettings(true)}><Settings aria-hidden="true" /></button></div>
       <h1>{trip.title}</h1><p>{formatDateRange(trip.start_date, trip.end_date, locale)}</p>
-      <div className="trip-header-members"><button type="button" className="avatar-stack" aria-expanded={showMembers} aria-controls="trip-member-list" onClick={() => setShowMembers(!showMembers)} aria-label={t('showMembers')}>{members.map((member) => <span className="avatar" key={member.id}>{member.avatar_url ? <img src={member.avatar_url} alt="" /> : String(name(member) || '').trim().charAt(0).toLocaleUpperCase(locale)}</span>)}</button><span className="trip-role stamp">{t(access.currentRole)}</span>{access.canManageMembers && <Link to={`/trips/${trip.id}/members/add`}>{t('invite')}</Link>}</div>
+      <div className="trip-header-members"><button type="button" className="avatar-stack" aria-expanded={showMembers} aria-controls="trip-member-list" onClick={() => setShowMembers(!showMembers)} aria-label={t('showMembers')}>{members.map((member) => <MemberAvatar key={member.id} member={member} locale={locale} />)}</button><span className="trip-role stamp">{t(access.currentRole)}</span>{access.canManageMembers && <Link to={`/trips/${trip.id}/members/add`}>{t('invite')}</Link>}</div>
     </header>
-    <section className="today-strip" aria-label={stripLabel}><span className="today-label">{stripLabel}</span>{next ? <div><time>{formatTime(next.item.start_time) || '––:––'}</time><strong className="highlight">{next.item.title}</strong>{nextWeather && <span>{t('weatherForecast')}: {nextWeather.forecast_type === 'hourly' ? `${Math.round(nextWeather.temperature_c)}°C` : `${Math.round(nextWeather.min_temperature_c)}–${Math.round(nextWeather.max_temperature_c)}°C`}</span>}{next.item.location_name && <span>{next.item.location_name} <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(next.item.latitude != null && next.item.longitude != null ? `${next.item.latitude},${next.item.longitude}` : next.item.location_name)}`} target="_blank" rel="noopener noreferrer">{t('openMap')}</a></span>}</div> : <strong>{status === 'past' ? t('tripEnded') : status === 'upcoming' ? `${t('startsIn')} ${countdown(trip.start_date)} ${t('days')}` : t('noNextActivity')}</strong>}</section>
+    <TodayStrip trip={trip} days={days} weatherByDay={weatherByDay} t={t} locale={locale} />
     <div className="trip-detail-layout"><section><div className="trip-timeline-heading"><h2>{t('itinerary')}</h2></div><DayTimeline addDayLink={`/trips/${trip.id}/days/new`} addDayState={{ nextDayNumber, nextDate: nextDate ? `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}` : '' }} canEdit={access.canEdit} currency={trip.currency_code} days={days} onDeleteDay={deleteDay} onDeleteItem={deleteItem} onDayExpanded={requestWeather} onRetryWeather={(day) => requestWeather(day, true)} weatherByDay={weatherByDay} /></section><aside className="trip-map-column"><TripMapOverview days={days} /></aside></div>
     <div className="trip-meta-strip"><span>{days.length} {t('days')}</span><span>{itemCount} {t('activities')}</span><span>{t('estimatedCost')}: {formatMoney(cost, trip.currency_code || 'IDR', locale)}</span></div>
     <ErrorBanner message={error} />
-    <section id="trip-member-list" hidden={!showMembers} className="trip-members"><h2>{t('membersTitle')}</h2><p>{t('roleLegend')}</p>{members.map((member) => <article key={member.id} className="trip-member"><span className="avatar">{member.avatar_url ? <img src={member.avatar_url} alt="" /> : String(name(member) || '').trim().charAt(0).toLocaleUpperCase(locale)}</span><span><strong>{name(member)}</strong><small>{t(member.role)}</small></span>{access.canManageMembers && member.role !== 'owner' && <span className="trip-member-actions"><Link className="chip-action" state={{ member }} to={`/trips/${trip.id}/members/${member.id}/role`}>{t('editRole')}</Link><button className="chip-action chip-action--danger" type="button" onClick={() => runAction(t('removeMember'), `${name(member)}: ${t('memberLosesAccess')}`, async () => { await tripMemberService.remove(trip.id, member.id); await loadTrip() })}>{t('removeMember')}</button></span>}</article>)}</section>
-    {showSettings && <div className="dialog-backdrop" onClick={() => setShowSettings(false)}><section className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="trip-settings-title" onClick={(event) => event.stopPropagation()}><div className="trip-settings-heading"><h2 id="trip-settings-title">{t('tripSettings')}</h2><button type="button" aria-label={t('close')} onClick={() => setShowSettings(false)}><X aria-hidden="true" /></button></div>{access.canEdit && <Link className="settings-row" to={`/trips/${trip.id}/edit`}><Pencil aria-hidden="true" size={20} />{t('editTrip')}</Link>}{access.canLeave && <button className="settings-row" type="button" onClick={() => { setShowSettings(false); runAction(t('leaveTrip'), `${trip.title}: ${t('memberLosesAccess')}`, async () => { await tripMemberService.leaveTrip(trip.id); navigate('/trips', { replace: true }) }) }}><LogOut aria-hidden="true" size={20} />{t('leaveTrip')}</button>}{access.canDelete && <button className="settings-row settings-row--danger" type="button" onClick={() => { setShowSettings(false); runAction(t('deleteTrip'), `${trip.title}: ${days.length} ${t('days')}, ${itemCount} ${t('activitiesDeleted')}`, async () => { await tripService.delete(trip.id); navigate('/trips', { replace: true }) }) }}><Trash2 aria-hidden="true" size={20} />{t('deleteTrip')}</button>}</section></div>}
+    <TripMembers tripId={trip.id} members={members} canManage={access.canManageMembers} onRemove={removeMember} show={showMembers} t={t} locale={locale} />
+    {showSettings && <TripSettings trip={trip} access={access} dayCount={days.length} itemCount={itemCount} onDismiss={() => setShowSettings(false)} runAction={runAction} navigate={navigate} t={t} />}
     <ConfirmDialog {...dialogProps} />
   </section>
 }

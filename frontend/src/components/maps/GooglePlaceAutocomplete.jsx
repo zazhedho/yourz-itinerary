@@ -28,15 +28,13 @@ const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSe
     let active = true
 
     const loadPlacesApi = async () => {
-      try {
-        const api = await window.google.maps.importLibrary('places')
-        if (active) setPlacesApi(api)
-      } catch {
-        if (active) setError('placeLoadError')
-      }
+      const api = await window.google.maps.importLibrary('places')
+      if (active) setPlacesApi(api)
     }
 
-    loadPlacesApi()
+    loadPlacesApi().catch(() => {
+      if (active) setError('placeLoadError')
+    })
 
     return () => {
       active = false
@@ -75,21 +73,21 @@ const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSe
     return () => window.clearTimeout(timeoutId)
   }, [disabled, hasUserTyped, placesApi, selectedValue, value])
 
-  const selectSuggestion = async (suggestion) => {
+  const resolveSuggestion = async (suggestion) => {
     const prediction = suggestion?.placePrediction
     if (!prediction) return
 
     setSuggestions([])
-    try {
-      const place = prediction.toPlace()
-      await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location', 'addressComponents'] })
-      sessionTokenRef.current = null
-      setSelectedValue(placeToItineraryLocation(place).location_name)
-      setHasUserTyped(false)
-      onPlaceSelectRef.current(place)
-    } catch {
-      setError('placeDetailsError')
-    }
+    const place = prediction.toPlace()
+    await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location', 'addressComponents'] })
+    sessionTokenRef.current = null
+    setSelectedValue(placeToItineraryLocation(place).location_name)
+    setHasUserTyped(false)
+    await onPlaceSelectRef.current(place)
+  }
+
+  const selectSuggestion = (suggestion) => {
+    resolveSuggestion(suggestion).catch(() => setError('placeDetailsError'))
   }
 
   const handleChange = (event) => {
@@ -121,25 +119,26 @@ const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSe
         autoComplete="off"
       />
       {visibleSuggestions.length > 0 && (
-        <div className="place-suggestions" role="listbox">
+        <ul className="place-suggestions">
           {visibleSuggestions.map((suggestion) => {
             const prediction = suggestion.placePrediction
             const label = getPredictionLabel(prediction)
             if (!label) return null
 
             return (
-              <button
-                key={prediction.placeId}
-                className="place-suggestion"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => selectSuggestion(suggestion)}
-                type="button"
-              >
-                {label}
-              </button>
+              <li key={prediction.placeId}>
+                <button
+                  className="place-suggestion"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => selectSuggestion(suggestion)}
+                  type="button"
+                >
+                  {label}
+                </button>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
       {error ? <span className="field-note error">{t(error)}</span> : null}
     </div>

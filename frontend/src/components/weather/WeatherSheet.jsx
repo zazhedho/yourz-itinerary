@@ -1,24 +1,13 @@
 import { Wind, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
+import Modal from '../common/Modal'
 
 import { useT } from '../../i18n/useT'
 import { formatWeatherTime } from '../../utils/formatters'
 
 const WeatherSheet = ({ weather, onClose, returnFocus }) => {
   const { t, locale } = useT()
-  const dialogRef = useRef(null)
-
-  useEffect(() => {
-    dialogRef.current?.focus()
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-      returnFocus?.focus()
-    }
-  }, [onClose, returnFocus])
+  const sheetRef = useRef(null)
 
   if (!weather) return null
   const isHourly = weather.forecast_type === 'hourly'
@@ -32,16 +21,14 @@ const WeatherSheet = ({ weather, onClose, returnFocus }) => {
   const hourlyFeelsLike = weather.feels_like_c != null ? `${Math.round(weather.feels_like_c)}°C` : ''
 
   return (
-    <div className="weather-sheet-backdrop" onClick={onClose} role="presentation">
-      <section
-        aria-labelledby="weather-sheet-title"
-        aria-modal="true"
-        className="weather-sheet"
-        onClick={(event) => event.stopPropagation()}
-        ref={dialogRef}
-        role="dialog"
-        tabIndex="-1"
-      >
+    <Modal
+      className="weather-sheet-backdrop"
+      initialFocus={sheetRef}
+      labelledBy="weather-sheet-title"
+      onDismiss={onClose}
+      returnFocus={returnFocus}
+    >
+      <div className="weather-sheet" ref={sheetRef} tabIndex={-1}>
         <div className="weather-sheet-heading">
           <div>
             <h2 id="weather-sheet-title">{t('weatherForecast')}</h2>
@@ -64,8 +51,8 @@ const WeatherSheet = ({ weather, onClose, returnFocus }) => {
           <span>{t('weatherSource')}</span>
           <span className="google-maps-attribution" translate="no">Google Maps</span>
         </p>
-      </section>
-    </div>
+      </div>
+    </Modal>
   )
 }
 

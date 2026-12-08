@@ -94,6 +94,8 @@ const ItineraryItemForm = () => {
     }
   }
 
+  const mapPlaceholder = loadError ? 'itemFormMapUnavailable' : 'itemFormMapWaiting'
+
   if (!accessTripId) return <AccessDenied title={t('accessDenied')} backLabel={t('formBack')} message={t('itemFormAccess')} />
   if (accessLoading) return <Loading label={t('itemFormChecking')} />
   if (!allowed) return <AccessDenied title={t('accessDenied')} backLabel={t('formBack')} backTo={`/trips/${accessTripId}`} message={t('itemFormDenied')} />
@@ -138,10 +140,8 @@ const ItineraryItemForm = () => {
           <Suspense fallback={<Loading label={t('loadingMap')} />}>
             {isLoaded ? (
               <CoordinatePicker latitude={form.latitude} longitude={form.longitude} onPick={handleCoordinatePick} />
-            ) : loadError ? (
-              <div className="map-placeholder">{t('itemFormMapUnavailable')}</div>
             ) : (
-              <div className="map-placeholder">{t('itemFormMapWaiting')}</div>
+              <div className="map-placeholder">{t(mapPlaceholder)}</div>
             )}
           </Suspense>
         </div>
