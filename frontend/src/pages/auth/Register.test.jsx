@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '../../i18n/I18nProvider'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../components/common/GoogleIdentityButton', () => ({
-  default: ({ label, onCredential }) => <button onClick={() => onCredential('google-token')}>{label}</button>,
+  default: ({ onCredential }) => <button onClick={() => onCredential('google-token')}>Google</button>,
 }))
 
 vi.mock('../../hooks/useAuth', () => ({
@@ -33,10 +34,11 @@ vi.mock('../../services/authService', () => ({
   },
 }))
 
-const renderRegister = () => render(<Register />, { wrapper: MemoryRouter })
+const renderRegister = () => render(<Register />, { wrapper: ({ children }) => <I18nProvider><MemoryRouter>{children}</MemoryRouter></I18nProvider> })
 
 describe('Register', () => {
   beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => 'id', setItem: vi.fn() })
     vi.clearAllMocks()
     sessionStorage.clear()
     mocks.googleClientId = 'google-client-id'
@@ -46,6 +48,17 @@ describe('Register', () => {
     })
     authService.sendRegisterOTP.mockResolvedValue({ data: { data: {} } })
     authService.register.mockResolvedValue({ data: { data: {} } })
+  })
+
+  it('allows retry when registration status cannot be checked', async () => {
+    authService.getRegisterStatus.mockRejectedValueOnce(new Error('offline'))
+    const user = userEvent.setup()
+    renderRegister()
+
+    expect(await screen.findByRole('heading', { name: /gagal mengecek status registrasi/i })).toBeInTheDocument()
+    expect(screen.queryByText(/registrasi sedang ditutup/i)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /coba lagi/i }))
+    expect(await screen.findByLabelText(/nama/i)).toBeInTheDocument()
   })
 
   it('shows OTP only after requesting it when register OTP is enabled', async () => {
@@ -58,7 +71,7 @@ describe('Register', () => {
     await user.type(screen.getByLabelText(/nama/i), 'Zaqi')
     await user.type(screen.getByLabelText(/email/i), 'zaqi@example.com')
     await user.type(screen.getByLabelText(/nomor hp/i), '628123456789')
-    await user.type(screen.getByLabelText(/^password$/i), 'Password123!')
+    await user.type(screen.getByLabelText(/^kata sandi$/i), 'Password123!')
     await user.type(screen.getByLabelText(/konfirmasi password/i), 'Password123!')
     await user.click(screen.getByRole('button', { name: /^daftar$/i }))
 
@@ -114,7 +127,7 @@ describe('Register', () => {
     await user.type(screen.getByLabelText(/nama/i), 'Zaqi')
     await user.type(screen.getByLabelText(/email/i), 'zaqi@example.com')
     await user.type(screen.getByLabelText(/nomor hp/i), '628123456789')
-    await user.type(screen.getByLabelText(/^password$/i), 'password123')
+    await user.type(screen.getByLabelText(/^kata sandi$/i), 'password123')
     await user.type(screen.getByLabelText(/konfirmasi password/i), 'password123')
     await user.click(screen.getByRole('button', { name: /^daftar$/i }))
 
@@ -127,7 +140,7 @@ describe('Register', () => {
     renderRegister()
 
     await screen.findByLabelText(/nama/i)
-    await user.click(screen.getByRole('button', { name: /daftar dengan google/i }))
+    await user.click(screen.getByRole('button', { name: /^google$/i }))
 
     expect(mocks.googleLogin).toHaveBeenCalledWith('google-token')
   })
@@ -137,7 +150,7 @@ describe('Register', () => {
     renderRegister()
 
     await screen.findByLabelText(/nama/i)
-    expect(screen.queryByRole('button', { name: /daftar dengan google/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^google$/i })).not.toBeInTheDocument()
   })
 
   it('moves to OTP step when backend requires otp_code despite stale status', async () => {
@@ -159,7 +172,7 @@ describe('Register', () => {
     await user.type(screen.getByLabelText(/nama/i), 'Zaqi')
     await user.type(screen.getByLabelText(/email/i), 'zaqi@example.com')
     await user.type(screen.getByLabelText(/nomor hp/i), '628123456789')
-    await user.type(screen.getByLabelText(/^password$/i), 'Password123!')
+    await user.type(screen.getByLabelText(/^kata sandi$/i), 'Password123!')
     await user.type(screen.getByLabelText(/konfirmasi password/i), 'Password123!')
     await user.click(screen.getByRole('button', { name: /^daftar$/i }))
 

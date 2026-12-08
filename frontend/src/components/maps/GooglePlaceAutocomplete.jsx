@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { useT } from '../../i18n/useT'
 import { placeToItineraryLocation } from '../../utils/googlePlaces'
 
 const minSearchLength = 3
@@ -7,6 +8,7 @@ const minSearchLength = 3
 const getPredictionLabel = (prediction) => prediction?.text?.toString?.() || prediction?.mainText?.toString?.() || ''
 
 const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSelect, placeholder, value }) => {
+  const { t } = useT()
   const onPlaceSelectRef = useRef(onPlaceSelect)
   const requestRef = useRef(0)
   const sessionTokenRef = useRef(null)
@@ -30,7 +32,7 @@ const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSe
         const api = await window.google.maps.importLibrary('places')
         if (active) setPlacesApi(api)
       } catch {
-        if (active) setError('Pencarian lokasi gagal dimuat.')
+        if (active) setError('placeLoadError')
       }
     }
 
@@ -65,7 +67,7 @@ const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSe
       } catch {
         if (requestRef.current === requestId) {
           setSuggestions([])
-          setError('Pencarian lokasi gagal.')
+          setError('placeSearchError')
         }
       }
     }, 250)
@@ -86,7 +88,7 @@ const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSe
       setHasUserTyped(false)
       onPlaceSelectRef.current(place)
     } catch {
-      setError('Gagal mengambil detail lokasi.')
+      setError('placeDetailsError')
     }
   }
 
@@ -139,7 +141,7 @@ const GooglePlaceAutocomplete = ({ disabled, isLoaded, name, onChange, onPlaceSe
           })}
         </div>
       )}
-      {error ? <span className="field-note error">{error}</span> : null}
+      {error ? <span className="field-note error">{t(error)}</span> : null}
     </div>
   )
 }

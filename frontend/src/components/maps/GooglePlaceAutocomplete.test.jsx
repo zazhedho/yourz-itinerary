@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import GooglePlaceAutocomplete from './GooglePlaceAutocomplete'
 
+vi.mock('../../i18n/useT', () => ({ useT: () => ({ t: (key) => key }) }))
+
 const fetchAutocompleteSuggestions = vi.fn()
 
 const ControlledAutocomplete = () => {

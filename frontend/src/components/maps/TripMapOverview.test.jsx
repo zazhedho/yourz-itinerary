@@ -1,3 +1,4 @@
+import id from '../../i18n/id'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -24,6 +25,8 @@ const days = [
   },
 ]
 
+vi.mock('../../i18n/useT', () => ({ useT: () => ({ t: (key) => id[key] || key, locale: 'id-ID' }) }))
+
 describe('TripMapOverview', () => {
   it('shows pinned item list and filters by day on mobile-friendly controls', async () => {
     const user = userEvent.setup()
@@ -33,7 +36,7 @@ describe('TripMapOverview', () => {
     expect(screen.getByText('Monas')).toBeInTheDocument()
     expect(screen.getByText('Museum')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /filter day 2/i }))
+    await user.click(screen.getByRole('button', { name: /filter hari 2/i }))
 
     expect(screen.queryByText('Monas')).not.toBeInTheDocument()
     expect(screen.getByText('Museum')).toBeInTheDocument()

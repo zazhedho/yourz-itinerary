@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin, Plane } from 'lucide-react'
 
+import { useT } from '../../i18n/useT'
+import LanguageSwitch from '../../components/common/LanguageSwitch'
 import ErrorBanner from '../../components/common/ErrorBanner'
 import { getErrorMessage } from '../../services/api'
 import authService from '../../services/authService'
@@ -18,6 +20,7 @@ const getStoredCooldown = () => {
 }
 
 const ForgotPassword = () => {
+  const { t } = useT()
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -41,9 +44,9 @@ const ForgotPassword = () => {
       const cooldownTime = Number(response.data?.data?.cooldown || 60)
       sessionStorage.setItem(cooldownStorageKey, Date.now() + cooldownTime * 1000)
       setCooldown(cooldownTime)
-      setMessage('Instruksi reset password dikirim jika email terdaftar.')
+      setMessage(t('auth23'))
     } catch (err) {
-      setError(getErrorMessage(err, 'Gagal mengirim reset password'))
+      setError(getErrorMessage(err, t('auth24')))
     } finally {
       setSubmitting(false)
     }
@@ -55,14 +58,14 @@ const ForgotPassword = () => {
         <div className="auth-hero-header">
           <Link to="/login" className="auth-brand-badge">
             <MapPin size={20} />
-            <span>Yourz Itinerary</span>
+            <span>{t('auth0')}</span>
           </Link>
+          <LanguageSwitch />
         </div>
 
         <div className="auth-hero-body">
-          <p className="auth-kicker">Pemulihan akun</p>
-          <h1>Kembali ke rencana perjalanan.</h1>
-          <p>Masukkan email akunmu untuk menerima instruksi reset password.</p>
+          <h1>{t('auth15')}</h1>
+          <p>{t('auth16')}</p>
         </div>
 
         <div className="auth-route" aria-hidden="true">
@@ -86,8 +89,7 @@ const ForgotPassword = () => {
         <form className="auth-card" onSubmit={handleSubmit}>
           <div className="auth-card-header">
             <div>
-              <p className="auth-kicker">Reset password</p>
-              <h2>Pulihkan akun</h2>
+              <h2>{t('auth18')}</h2>
             </div>
           </div>
 
@@ -96,26 +98,26 @@ const ForgotPassword = () => {
 
           <div className="auth-fields">
             <label>
-              Email
+              {t('auth19')}
               <input
                 autoComplete="email"
                 maxLength={254}
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="nama@email.com"
+                placeholder={t('authPlaceholder1')}
                 required
               />
             </label>
           </div>
 
           <button className="button-primary button-auth-submit" disabled={submitting || cooldown > 0} type="submit">
-            {submitting ? 'Mengirim...' : cooldown > 0 ? `Kirim ulang dalam ${cooldown}s` : 'Kirim instruksi'}
+            {submitting ? t('auth21') : cooldown > 0 ? `${t('auth92')} ${cooldown}s` : t('auth20')}
           </button>
 
           <div className="auth-footer-prompt">
             <Link to="/login" className="auth-footer-link">
-              Kembali ke halaman masuk
+              {t('auth22')}
             </Link>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import id from '../../i18n/id'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -18,18 +19,20 @@ const weather = {
   wind_speed_kph: 12.4,
 }
 
+vi.mock('../../i18n/useT', () => ({ useT: () => ({ t: (key) => id[key] || key, locale: 'id-ID' }) }))
+
 describe('WeatherSheet', () => {
   it('renders weather details with dialog semantics', () => {
     render(<WeatherSheet onClose={vi.fn()} weather={weather} />)
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('Berawan sebagian')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Prakiraan cuaca' })).toBeInTheDocument()
     expect(screen.getByText('24–32°C')).toBeInTheDocument()
     expect(screen.getByText('Peluang hujan 40%')).toBeInTheDocument()
     expect(screen.getByText('Suhu terasa')).toBeInTheDocument()
     expect(screen.getByText('Kelembapan udara')).toBeInTheDocument()
     expect(screen.getByText('78%')).toBeInTheDocument()
-    expect(screen.getByText('Source: Includes weather data from Google')).toBeInTheDocument()
+    expect(screen.getByText('Sumber: Termasuk data cuaca dari Google')).toBeInTheDocument()
     expect(screen.getByText('Google Maps')).toHaveAttribute('translate', 'no')
   })
 

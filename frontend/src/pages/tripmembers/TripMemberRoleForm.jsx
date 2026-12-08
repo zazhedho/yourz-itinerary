@@ -1,6 +1,8 @@
+import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
+import { useT } from '../../i18n/useT'
 import AccessDenied from '../../components/common/AccessDenied'
 import ErrorBanner from '../../components/common/ErrorBanner'
 import Loading from '../../components/common/Loading'
@@ -9,11 +11,12 @@ import { getErrorMessage } from '../../services/api'
 import tripMemberService from '../../services/tripMemberService'
 
 const TripMemberRoleForm = () => {
+  const { t } = useT()
   const { tripId, memberId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   const member = location.state?.member
-  const { allowed, error: accessError, loading } = useTripAccess(tripId, 'manageMembers')
+  const { allowed, loading } = useTripAccess(tripId, 'manageMembers')
   const [role, setRole] = useState(member?.role === 'editor' ? 'editor' : 'viewer')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -21,7 +24,7 @@ const TripMemberRoleForm = () => {
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (member?.role === 'owner') {
-      setError('Role owner tidak bisa diubah.')
+      setError(t('memberOwnerError'))
       return
     }
     setSubmitting(true)
@@ -30,40 +33,35 @@ const TripMemberRoleForm = () => {
       await tripMemberService.updateRole(tripId, memberId, { role })
       navigate(`/trips/${tripId}`)
     } catch (err) {
-      setError(getErrorMessage(err, 'Gagal mengubah role member'))
+      setError(getErrorMessage(err, t('memberRoleError')))
     } finally {
       setSubmitting(false)
     }
   }
 
-  if (loading) return <Loading label="Memeriksa akses member..." />
-  if (!allowed) return <AccessDenied backTo={`/trips/${tripId}`} message={accessError || 'Hanya owner yang bisa mengubah role member.'} />
+  if (loading) return <Loading label={t('memberChecking')} />
+  if (!allowed) return <AccessDenied title={t('accessDenied')} backLabel={t('formBack')} backTo={`/trips/${tripId}`} message={t('memberRoleDenied')} />
 
   return (
     <section className="screen-stack">
-      <div className="section-header">
-        <div>
-          <p className="eyebrow">Member role</p>
-          <h2>Ubah akses member</h2>
-        </div>
-      </div>
+      <div className="form-heading"><button className="form-back" type="button" onClick={() => navigate(`/trips/${tripId}`)} aria-label={t('formBack')}><ArrowLeft aria-hidden="true" /></button><h1>{t('memberRoleEdit')}</h1></div>
       <form className="form-card" onSubmit={handleSubmit}>
         <ErrorBanner message={error} />
-        {member?.role === 'owner' && <div className="field-note">Owner selalu punya akses penuh dan role tidak bisa diubah.</div>}
+        {member?.role === 'owner' && <div className="field-note">{t('memberOwnerNote')}</div>}
         <label>
-          Role
+          {t('memberRole')}
           <select value={role} onChange={(event) => setRole(event.target.value)} disabled={member?.role === 'owner'}>
-            <option value="viewer">Viewer</option>
-            <option value="editor">Editor</option>
+            <option value="viewer">{t('viewer')}</option>
+            <option value="editor">{t('editor')}</option>
           </select>
         </label>
         <div className="role-help">
-          <span>Viewer bisa melihat itinerary tanpa mengubah data.</span>
-          <span>Editor bisa mengubah trip, hari, dan aktivitas.</span>
+          <span>{t('memberViewerHelp')}</span>
+          <span>{t('memberEditorHelp')}</span>
         </div>
-        <button className="button-primary" disabled={submitting || member?.role === 'owner'} type="submit">
-          {submitting ? 'Menyimpan...' : 'Simpan role'}
-        </button>
+        <div className="form-actions"><button className="button-secondary" type="button" onClick={() => navigate(`/trips/${tripId}`)}>{t('formCancel')}</button><button className="button-primary" disabled={submitting || member?.role === 'owner'} type="submit">
+          {t(submitting ? 'formSaving' : 'memberRoleSave')}
+        </button></div>
       </form>
     </section>
   )

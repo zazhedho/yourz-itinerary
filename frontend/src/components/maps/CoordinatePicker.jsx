@@ -58,7 +58,7 @@ const CoordinatePicker = ({ latitude, longitude, onPick }) => {
 
   return (
     <div className="map-panel compact">
-      <div className="map-canvas" style={{ position: 'relative', width: '100%', height: '100%', minHeight: '220px' }}>
+      <div className="map-canvas coordinate-picker-canvas">
         <GoogleMap
           mapContainerStyle={mapContainerStyle}
           center={position}

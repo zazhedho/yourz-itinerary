@@ -73,6 +73,7 @@ export const AuthProvider = ({ children }) => {
       googleLogin,
       login,
       logout,
+      updateUser: (updates) => setUser((current) => ({ ...current, ...updates })),
     }),
     [user, booting, error, googleLogin, login, logout],
   )

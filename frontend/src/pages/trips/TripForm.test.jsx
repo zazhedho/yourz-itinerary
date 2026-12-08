@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { I18nProvider } from '../../i18n/I18nProvider'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthContext } from '../../contexts/auth-context'
@@ -21,12 +22,11 @@ const authValue = {
   isAuthenticated: true,
 }
 
-const renderTripForm = () => render(
-  <AuthContext.Provider value={authValue}>
-    <TripForm />
-  </AuthContext.Provider>,
-  { wrapper: MemoryRouter },
-)
+const renderTripForm = () => {
+  vi.stubGlobal('localStorage', { getItem: () => 'id', setItem: () => {} })
+  const router = createMemoryRouter([{ path: '/', element: <TripForm /> }, { path: '/trips', element: <p>Trip list</p> }])
+  return render(<I18nProvider><AuthContext.Provider value={authValue}><RouterProvider router={router} /></AuthContext.Provider></I18nProvider>)
+}
 
 describe('TripForm', () => {
   beforeEach(() => {
@@ -50,6 +50,17 @@ describe('TripForm', () => {
     await user.click(screen.getByRole('button', { name: /simpan trip/i }))
 
     expect(tripService.create).not.toHaveBeenCalled()
+  })
+
+  it('asks before canceling changes and allows leaving', async () => {
+    const user = userEvent.setup()
+    renderTripForm()
+    await user.type(screen.getByLabelText(/judul trip/i), 'Bali')
+    await user.click(screen.getByRole('button', { name: 'Batal' }))
+    await user.click(await screen.findByRole('button', { name: 'Tetap di sini' }))
+    await user.click(screen.getByRole('button', { name: /kembali ke daftar trip/i }))
+    await user.click(await screen.findByRole('button', { name: 'Keluar' }))
+    expect(await screen.findByText('Trip list')).toBeInTheDocument()
   })
 
   it('moves end date forward when start date passes existing end date', async () => {

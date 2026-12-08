@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '../../i18n/I18nProvider'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../components/common/GoogleIdentityButton', () => ({
-  default: ({ label, onCredential }) => <button onClick={() => onCredential('google-token')}>{label}</button>,
+  default: ({ onCredential }) => <button onClick={() => onCredential('google-token')}>Google</button>,
 }))
 
 vi.mock('../../hooks/useAuth', () => ({
@@ -30,10 +31,11 @@ vi.mock('../../utils/runtimeConfig', () => ({
   getGoogleClientId: () => mocks.googleClientId,
 }))
 
-const renderLogin = () => render(<Login />, { wrapper: MemoryRouter })
+const renderLogin = () => render(<Login />, { wrapper: ({ children }) => <I18nProvider><MemoryRouter>{children}</MemoryRouter></I18nProvider> })
 
 describe('Login', () => {
   beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => 'id', setItem: vi.fn() })
     mocks.googleClientId = 'google-client-id'
     mocks.googleLogin.mockReset()
     mocks.googleLogin.mockResolvedValue(true)
@@ -43,7 +45,7 @@ describe('Login', () => {
     const user = userEvent.setup()
     renderLogin()
 
-    await user.click(screen.getByRole('button', { name: /lanjutkan dengan google/i }))
+    await user.click(screen.getByRole('button', { name: /^google$/i }))
 
     expect(mocks.googleLogin).toHaveBeenCalledWith('google-token')
   })
@@ -52,7 +54,7 @@ describe('Login', () => {
     mocks.googleClientId = ''
     renderLogin()
 
-    expect(screen.queryByRole('button', { name: /lanjutkan dengan google/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^google$/i })).not.toBeInTheDocument()
   })
 
   it('does not allow whitespace in identifier', async () => {
@@ -64,4 +66,15 @@ describe('Login', () => {
 
     expect(identifier).toHaveValue('zaqi@example.com')
   })
+})
+
+it('switches language and exposes the password toggle to keyboard users', async () => {
+  const user = userEvent.setup()
+  renderLogin()
+  await user.click(screen.getByRole('button', { name: 'EN' }))
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plan trips together.')
+  const toggle = screen.getByRole('button', { name: 'Show password' })
+  expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await user.click(toggle)
+  expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true')
 })

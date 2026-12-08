@@ -2,6 +2,7 @@ import { GoogleMap, useLoadScript } from '@react-google-maps/api'
 import { MapPin } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { useT } from '../../i18n/useT'
 import { getPinnedItems, getTripMapCenter } from '../../utils/tripMap'
 import { getGoogleMapsApiKey, getGoogleMapsMapId } from '../../utils/runtimeConfig'
 
@@ -9,6 +10,7 @@ const libraries = ['places']
 const mapContainerStyle = { width: '100%', height: '100%' }
 
 const TripMapOverviewContent = ({ apiKey, days = [] }) => {
+  const { t } = useT()
   const markerRefs = useRef([])
   const [dayId, setDayId] = useState('all')
   const [map, setMap] = useState(null)
@@ -49,8 +51,9 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
     let active = true
 
     const syncMarkers = async () => {
+      // A half-loaded Maps SDK (bad key or map id) throws on detach; never let that crash the page.
       markerRefs.current.forEach((marker) => {
-        marker.map = null
+        try { marker.map = null } catch { /* ignore */ }
       })
       markerRefs.current = []
 
@@ -73,8 +76,9 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
 
     return () => {
       active = false
+      // A half-loaded Maps SDK (bad key or map id) throws on detach; never let that crash the page.
       markerRefs.current.forEach((marker) => {
-        marker.map = null
+        try { marker.map = null } catch { /* ignore */ }
       })
       markerRefs.current = []
     }
@@ -84,24 +88,23 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
     <section className="content-section trip-map-section">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Map</p>
-          <h2>Pin lokasi</h2>
+          <h2>{t('mapPins')}</h2>
         </div>
       </div>
-      <div className="map-day-filter" aria-label="Filter pin berdasarkan hari" role="group">
-        <button aria-label="Filter semua hari" className={dayId === 'all' ? 'active' : ''} onClick={() => setDayId('all')} type="button">
-          Semua
+      <div className="map-day-filter" aria-label={t('filterDays')} role="group">
+        <button aria-label={t('filterAll')} className={dayId === 'all' ? 'active' : ''} onClick={() => setDayId('all')} type="button">
+          {t('all')}
         </button>
         {days.map((day) => (
-          <button aria-label={`Filter Day ${day.day_number}`} className={dayId === day.id ? 'active' : ''} key={day.id} onClick={() => setDayId(day.id)} type="button">
-            Day {day.day_number}
+          <button aria-label={`${t('filterDay')} ${day.day_number}`} className={dayId === day.id ? 'active' : ''} key={day.id} onClick={() => setDayId(day.id)} type="button">
+            {t('day')} {day.day_number}
           </button>
         ))}
       </div>
       <div className="trip-map-layout">
         <div className="trip-map-canvas">
           {loadError ? (
-            <div className="map-placeholder">Peta gagal dimuat. Cek koneksi dan Google Maps config.</div>
+            <div className="map-placeholder">{t('mapUnavailable')}</div>
           ) : isLoaded ? (
             <GoogleMap
               center={center}
@@ -117,7 +120,7 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
               zoom={items.length ? 13 : 11}
             />
           ) : (
-            <div className="map-placeholder">Memuat peta...</div>
+            <div className="map-placeholder">{t('loadingMap')}</div>
           )}
         </div>
         <div className="map-pin-list">
@@ -129,10 +132,10 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
                   onClick={() => toggleMapDay(group.dayNumber)}
                   type="button"
                 >
-                  <span className="eyebrow">Day {group.dayNumber}</span>
+                  <span className="map-day-label">{t('day')} {group.dayNumber}</span>
                   <svg 
                     width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                    style={{ transform: collapsedMapDays[group.dayNumber] ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
+                    className={collapsedMapDays[group.dayNumber] ? 'map-chevron collapsed' : 'map-chevron'}
                   >
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
@@ -149,7 +152,7 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
                       <MapPin size={15} />
                       <span>
                         <strong>{item.title}</strong>
-                        <small>{item.location_name ? item.location_name : 'No location'}</small>
+                        <small>{item.location_name ? item.location_name : t('noLocation')}</small>
                       </span>
                     </button>
                   ))}
@@ -158,7 +161,7 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
               </div>
             ))
           ) : (
-            <div className="map-empty">Belum ada aktivitas dengan koordinat.</div>
+            <div className="map-empty">{t('noPins')}</div>
           )}
         </div>
       </div>
@@ -167,8 +170,9 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
 }
 
 const TripMapOverview = ({ days = [] }) => {
+  const { t } = useT()
   const apiKey = getGoogleMapsApiKey()
-  if (!apiKey) return null
+  if (!apiKey) return <section className="trip-map-unavailable"><h2>{t('map')}</h2><p>{t('mapUnavailable')}</p></section>
   return <TripMapOverviewContent apiKey={apiKey} days={days} />
 }
 

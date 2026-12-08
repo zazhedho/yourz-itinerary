@@ -1,360 +1,95 @@
-import { CalendarDays, Edit3, ListChecks, LogOut, Plus, Trash2, UserMinus, UserPlus, UsersRound, Calendar, Wallet, Settings, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams, useLocation } from 'react-router-dom'
-
+import { ArrowLeft, Settings, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import DayTimeline from '../../components/itinerary/DayTimeline'
 import ErrorBanner from '../../components/common/ErrorBanner'
 import PageSkeleton from '../../components/common/PageSkeleton'
 import RetryState from '../../components/common/RetryState'
+import TripMapOverview from '../../components/maps/TripMapOverview'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useAuth } from '../../hooks/useAuth'
-import TripMapOverview from '../../components/maps/TripMapOverview'
+import { useT } from '../../i18n/useT'
 import itineraryDayService from '../../services/itineraryDayService'
 import itineraryItemService from '../../services/itineraryItemService'
 import tripMemberService from '../../services/tripMemberService'
 import tripService from '../../services/tripService'
 import weatherService from '../../services/weatherService'
-import { getErrorMessage, getResponseData } from '../../services/api'
-import { getDestinationPhoto } from '../../services/unsplashService'
-import { formatDateRange, formatMoney, roleLabel } from '../../utils/formatters'
+import { getResponseData } from '../../services/api'
+import { formatDate, formatDateRange, formatMoney, formatTime } from '../../utils/formatters'
 import { getTripAccess } from '../../utils/tripAccess'
-
-const shortId = (value = '') => value.slice(0, 8)
-const memberDisplayName = (member) => member.user_name || `User ${shortId(member.user_id)}`
-const memberDisplayMeta = (member) => member.user_email || member.user_id
+import { countdown, nextActivity, tripStatus } from '../../utils/tripSchedule'
 
 const TripDetail = () => {
   const { tripId } = useParams()
   const navigate = useNavigate()
-  const location = useLocation()
-  const index = location.state?.index || 0
   const { confirm, dialogProps } = useConfirm()
   const { user } = useAuth()
+  const { t, locale } = useT()
   const [trip, setTrip] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showMembers, setShowMembers] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [coverPhoto, setCoverPhoto] = useState(null)
   const [weatherByDay, setWeatherByDay] = useState({})
-  const members = useMemo(() => trip?.members || [], [trip?.members])
-
-  useEffect(() => {
-    if (!trip?.destination) return
-    let active = true
-    getDestinationPhoto(trip.destination, index).then((url) => {
-      if (active) setCoverPhoto(url)
-    })
-    return () => {
-      active = false
-    }
-  }, [trip?.destination, index])
-
-  const loadTrip = useCallback(() => {
+  const weatherRequested = useRef(new Set())
+  const loadTrip = useCallback(async () => {
     setLoading(true)
-    tripService
-      .getById(tripId)
-      .then((response) => setTrip(getResponseData(response)))
-      .catch((err) => setError(getErrorMessage(err, 'Gagal memuat detail trip')))
-      .finally(() => setLoading(false))
-  }, [tripId])
-
+    try { setTrip(getResponseData(await tripService.getById(tripId))); setError('') }
+    catch { setError(t('tripLoadError')) }
+    finally { setLoading(false) }
+  }, [tripId, t])
   useEffect(() => {
     let active = true
-    tripService
-      .getById(tripId)
-      .then((response) => {
-        if (active) setTrip(getResponseData(response))
-      })
-      .catch((err) => {
-        if (active) setError(getErrorMessage(err, 'Gagal memuat detail trip'))
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [tripId])
-
-  const runAction = async (confirmMessage, action, fallback) => {
-    if (confirmMessage) {
-      const ok = await confirm({
-        title: 'Konfirmasi aksi',
-        message: confirmMessage,
-        confirmLabel: 'Lanjutkan',
-        danger: true,
-      })
-      if (!ok) return
-    }
-    setError('')
-    try {
-      await action()
-    } catch (err) {
-      setError(getErrorMessage(err, fallback))
-    }
-  }
-
-  const handleLeaveTrip = () =>
-    runAction('Keluar dari itinerary ini?', async () => {
-      await tripMemberService.leaveTrip(trip.id)
-      navigate('/trips', { replace: true })
-    }, 'Gagal keluar dari trip')
-
-  const handleDeleteTrip = () =>
-    runAction('Hapus trip ini?', async () => {
-      await tripService.delete(trip.id)
-      navigate('/trips', { replace: true })
-    }, 'Gagal menghapus trip')
-
-  const handleRemoveMember = (member) =>
-    runAction('Hapus member dari trip?', async () => {
-      await tripMemberService.remove(trip.id, member.id)
-      await loadTrip()
-    }, 'Gagal menghapus member')
-
-  const handleDeleteDay = (day) =>
-    runAction('Hapus hari itinerary ini?', async () => {
-      await itineraryDayService.delete(day.id)
-      await loadTrip()
-    }, 'Gagal menghapus hari')
-
-  const handleDeleteItem = (item) =>
-    runAction('Hapus aktivitas ini?', async () => {
-      await itineraryItemService.delete(item.id)
-      await loadTrip()
-    }, 'Gagal menghapus aktivitas')
-
+    tripService.getById(tripId).then((response) => { if (active) setTrip(getResponseData(response)) }).catch(() => { if (active) setError(t('tripLoadError')) }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [tripId, t])
   const requestWeather = useCallback((day, retry = false) => {
     if (!(day.items || []).some((item) => item.latitude != null && item.longitude != null)) return
-    if (!retry && weatherByDay[day.id]) return
-
+    if (!retry && weatherRequested.current.has(day.id)) return
+    weatherRequested.current.add(day.id)
     setWeatherByDay((current) => ({ ...current, [day.id]: { loading: true } }))
-    weatherService
-      .getByDay(day.id)
-      .then((response) => setWeatherByDay((current) => ({ ...current, [day.id]: { data: getResponseData(response) } })))
-      .catch((err) => setWeatherByDay((current) => ({ ...current, [day.id]: { error: getErrorMessage(err, 'Gagal memuat cuaca') } })))
-  }, [weatherByDay])
-
-  if (loading) return <PageSkeleton label="Memuat detail trip" rows={4} />
-  if (!trip) return <RetryState message={error || 'Trip tidak ditemukan'} onRetry={loadTrip} />
-
+    weatherService.getByDay(day.id).then((response) => setWeatherByDay((current) => ({ ...current, [day.id]: { data: getResponseData(response) } }))).catch(() => setWeatherByDay((current) => ({ ...current, [day.id]: { error: true } })))
+  }, [])
+  useEffect(() => {
+    const next = trip && tripStatus(trip) !== 'past' ? nextActivity(trip.days || []) : null
+    if (next) requestWeather(next.day)
+  }, [trip, requestWeather])
+  if (loading) return <PageSkeleton label={t('loadingTrip')} rows={4} />
+  if (!trip) return <RetryState message={error || t('tripNotFound')} onRetry={loadTrip} title={t('dataNotLoaded')} retryLabel={t('tryAgain')} />
   const days = trip.days || []
-  const itemCount = days.reduce((total, day) => total + (day.items?.length || 0), 0)
-  const calculatedCostEstimate = days.reduce(
-    (total, day) => total + (day.items || []).reduce((dayTotal, item) => dayTotal + Number(item.cost_estimate || 0), 0),
-    0,
-  )
-  const totalCostEstimate = trip.total_cost_estimate ?? calculatedCostEstimate
+  const members = trip.members || []
   const access = getTripAccess(trip, user)
-  const canEditTrip = access.canEdit
-  const canManageMembers = access.canManageMembers
-  const canDeleteTrip = access.canDelete
-  const canLeaveTrip = access.canLeave
-
-  const getNextDate = () => {
-    if (days.length === 0) return trip.start_date ? String(trip.start_date).split('T')[0] : ''
-    const validDates = days
-      .filter(d => d.date)
-      .map(d => new Date(d.date).getTime())
-      .filter(t => !isNaN(t))
-      
-    if (validDates.length === 0) return trip.start_date ? String(trip.start_date).split('T')[0] : ''
-    
-    const nextDate = new Date(Math.max(...validDates))
-    nextDate.setDate(nextDate.getDate() + 1)
-    return nextDate.toISOString().split('T')[0]
+  const itemCount = days.reduce((total, day) => total + (day.items || []).length, 0)
+  const cost = trip.total_cost_estimate ?? days.reduce((total, day) => total + (day.items || []).reduce((sum, item) => sum + Number(item.cost_estimate || 0), 0), 0)
+  const status = tripStatus(trip)
+  const next = status === 'past' ? null : nextActivity(days)
+  const stripLabel = next && countdown(next.day.date) !== 0 ? (next.day.title || formatDate(next.day.date, locale)) : t(status === 'upcoming' ? 'upcoming' : status === 'past' ? 'past' : next ? 'today' : 'itinerary')
+  const nextWeather = next && weatherByDay[next.day.id]?.data?.items?.find((item) => item.item_id === next.item.id && item.status === 'available')
+  const name = (member) => member.user_name || member.user_email || member.user_id
+  const runAction = async (title, message, action) => {
+    if (!await confirm({ title, message, confirmLabel: title, cancelLabel: t('cancel'), danger: true })) return
+    try { setError(''); await action() } catch { setError(t('actionFailed')) }
   }
-
-  const getNextDayNumber = () => {
-    if (days.length === 0) return 1
-    const nums = days.map(d => Number(d.day_number)).filter(n => !isNaN(n))
-    if (nums.length === 0) return 1
-    return Math.max(...nums) + 1
-  }
-
-  return (
-    <section className="screen-stack trip-detail-screen">
-      <div 
-        className="detail-cover"
-        style={coverPhoto ? { backgroundImage: `linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.75) 100%), url("${coverPhoto}")` } : undefined}
-      >
-        <div className="cover-top-actions">
-          {canEditTrip && (
-            <Link className="detail-cover-action" to={`/trips/${trip.id}/edit`} title="Edit trip" aria-label="Edit trip">
-              <Edit3 size={17} />
-            </Link>
-          )}
-          <button className="detail-cover-action" onClick={() => setShowSettings(true)} title="Pengaturan lanjutan" aria-label="Pengaturan lanjutan" type="button">
-            <Settings size={17} />
-          </button>
-        </div>
-        <div>
-          <p className="detail-kicker">{trip.destination || 'Shared itinerary'}</p>
-          <h2>{trip.title}</h2>
-          <div className="detail-meta-row">
-            <span>
-              <Calendar size={14} /> {formatDateRange(trip.start_date, trip.end_date)}
-            </span>
-            <span>
-              <Wallet size={14} /> {trip.currency_code}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="trip-summary-grid">
-        <div>
-          <span className="summary-icon">
-            <CalendarDays size={16} />
-          </span>
-          <strong>{days.length}</strong>
-          <span>Hari</span>
-        </div>
-        <div>
-          <span className="summary-icon">
-            <ListChecks size={16} />
-          </span>
-          <strong>{itemCount}</strong>
-          <span>Aktivitas</span>
-        </div>
-        <div>
-          <span className="summary-icon">
-            <Wallet size={16} />
-          </span>
-          <strong className="summary-money">{formatMoney(totalCostEstimate, trip.currency_code)}</strong>
-          <span>Budget</span>
-        </div>
-        <button
-          aria-expanded={showMembers}
-          aria-controls="trip-member-list"
-          className="summary-button"
-          onClick={() => setShowMembers((value) => !value)}
-          type="button"
-        >
-          <span className="summary-icon">
-            <UsersRound size={16} />
-          </span>
-          <strong>{members.length}</strong>
-          <span>Member</span>
-        </button>
-      </div>
-
-      <ErrorBanner message={error} />
-
-      {showMembers && (
-        <section className="content-section" id="trip-member-list">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Members</p>
-              <h2>Akses itinerary</h2>
-            </div>
-            {canManageMembers && (
-              <Link className="icon-link" to={`/trips/${trip.id}/members/add`} title="Tambah member">
-                <UserPlus size={16} />
-              </Link>
-            )}
-          </div>
-          <div className="member-list">
-            {members.map((member) => (
-              <article className="member-row" key={member.id}>
-                <div className="member-avatar">
-                  {member.avatar_url ? <img alt="" src={member.avatar_url} /> : memberDisplayName(member).charAt(0)}
-                </div>
-                <div>
-                  <strong>
-                    {memberDisplayName(member)}
-                    {member.role === 'owner' && <span className="member-owner-badge">Owner</span>}
-                  </strong>
-                  <span>{memberDisplayMeta(member)}</span>
-                  <small>{roleLabel(member.role)}</small>
-                </div>
-                {canManageMembers && member.role !== 'owner' && (
-                  <div className="member-actions">
-                    <Link state={{ member }} to={`/trips/${trip.id}/members/${member.id}/role`}>
-                      Edit role
-                    </Link>
-                    <button onClick={() => handleRemoveMember(member)} type="button" title="Hapus member">
-                      <UserMinus size={14} />
-                    </button>
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="content-section">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Timeline</p>
-            <h2>Rencana perjalanan</h2>
-          </div>
-          {canEditTrip && (
-            <Link className="icon-link" state={{ nextDayNumber: getNextDayNumber(), nextDate: getNextDate() }} to={`/trips/${trip.id}/days/new`} title="Tambah hari">
-              <Plus size={18} />
-            </Link>
-          )}
-        </div>
-        <DayTimeline
-          canEdit={canEditTrip}
-          currency={trip.currency_code}
-          days={days}
-          onDeleteDay={handleDeleteDay}
-          onDeleteItem={handleDeleteItem}
-          onDayExpanded={requestWeather}
-          onRetryWeather={(day) => requestWeather(day, true)}
-          weatherByDay={weatherByDay}
-        />
-      </section>
-
-      <TripMapOverview days={days} />
-
-      {showSettings && (
-        <div className="dialog-backdrop" onClick={() => setShowSettings(false)}>
-          <div className="dialog-card" onClick={(e) => e.stopPropagation()}>
-            <div className="section-heading" style={{ marginBottom: 20 }}>
-              <h2>Pengaturan Lanjutan</h2>
-              <button className="modal-close" onClick={() => setShowSettings(false)} type="button" aria-label="Tutup">
-                <X size={18} />
-              </button>
-            </div>
-            <div className="danger-list">
-              {canLeaveTrip && (
-                <div className="danger-row">
-                  <div className="danger-text">
-                    <strong>Keluar dari Trip</strong>
-                    <span>Anda akan kehilangan akses ke itinerary ini.</span>
-                  </div>
-                  <button aria-label="Keluar dari trip" onClick={() => { setShowSettings(false); handleLeaveTrip(); }} type="button">
-                    <LogOut size={16} />
-                    Keluar
-                  </button>
-                </div>
-              )}
-              {canDeleteTrip && (
-                <div className="danger-row">
-                  <div className="danger-text">
-                    <strong>Hapus Trip</strong>
-                    <span>Tindakan ini permanen dan menghapus data.</span>
-                  </div>
-                  <button aria-label="Hapus trip" onClick={() => { setShowSettings(false); handleDeleteTrip(); }} type="button">
-                    <Trash2 size={16} />
-                    Hapus
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <ConfirmDialog {...dialogProps} />
-    </section>
-  )
+  const deleteDay = (day) => runAction(t('deleteDay'), `${day.title || `${t('day')} ${day.day_number}`}: ${(day.items || []).length} ${t('activitiesDeleted')}`, async () => { await itineraryDayService.delete(day.id); await loadTrip() })
+  const deleteItem = (item) => runAction(t('deleteActivity'), `${item.title}: ${t('activityDeleted')}`, async () => { await itineraryItemService.delete(item.id); await loadTrip() })
+  const lastDate = days.map((day) => day.date?.slice(0, 10)).filter(Boolean).sort().at(-1) || trip.start_date?.slice(0, 10)
+  const nextDate = lastDate ? new Date(`${lastDate}T12:00:00`) : null
+  if (nextDate) nextDate.setDate(nextDate.getDate() + (days.length ? 1 : 0))
+  const nextDayNumber = Math.max(0, ...days.map((day) => Number(day.day_number) || 0)) + 1
+  return <section className="trip-detail-screen">
+    <header className="trip-detail-header">
+      <div className="trip-header-actions"><Link to="/trips" aria-label={t('backTrips')}><ArrowLeft aria-hidden="true" /></Link><button type="button" aria-label={t('tripSettings')} onClick={() => setShowSettings(true)}><Settings aria-hidden="true" /></button></div>
+      <h1>{trip.title}</h1><p>{formatDateRange(trip.start_date, trip.end_date, locale)}</p>
+      <div className="trip-header-members"><button type="button" className="avatar-stack" aria-expanded={showMembers} aria-controls="trip-member-list" onClick={() => setShowMembers(!showMembers)} aria-label={t('showMembers')}>{members.map((member) => <span className="avatar" key={member.id}>{member.avatar_url ? <img src={member.avatar_url} alt="" /> : name(member)?.charAt(0)}</span>)}</button><span className="trip-role">{t(access.currentRole)}</span>{access.canManageMembers && <Link to={`/trips/${trip.id}/members/add`}>{t('invite')}</Link>}</div>
+    </header>
+    <section className="today-strip" aria-label={stripLabel}><span className="today-label">{stripLabel}</span>{next ? <div><time>{formatTime(next.item.start_time) || '––:––'}</time><strong>{next.item.title}</strong>{nextWeather && <span>{t('weatherForecast')}: {nextWeather.forecast_type === 'hourly' ? `${Math.round(nextWeather.temperature_c)}°C` : `${Math.round(nextWeather.min_temperature_c)}–${Math.round(nextWeather.max_temperature_c)}°C`}</span>}{next.item.location_name && <span>{next.item.location_name} <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(next.item.latitude != null && next.item.longitude != null ? `${next.item.latitude},${next.item.longitude}` : next.item.location_name)}`} target="_blank" rel="noopener noreferrer">{t('openMap')}</a></span>}</div> : <strong>{status === 'past' ? t('tripEnded') : status === 'upcoming' ? `${t('startsIn')} ${countdown(trip.start_date)} ${t('days')}` : t('noNextActivity')}</strong>}</section>
+    <div className="trip-detail-layout"><section><div className="trip-timeline-heading"><h2>{t('itinerary')}</h2>{access.canEdit && <Link to={`/trips/${trip.id}/days/new`} state={{ nextDayNumber, nextDate: nextDate ? `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}` : '' }}>{t('addDay')}</Link>}</div><DayTimeline canEdit={access.canEdit} currency={trip.currency_code} days={days} onDeleteDay={deleteDay} onDeleteItem={deleteItem} onDayExpanded={requestWeather} onRetryWeather={(day) => requestWeather(day, true)} weatherByDay={weatherByDay} /></section><aside className="trip-map-column"><TripMapOverview days={days} /></aside></div>
+    <div className="trip-meta-strip"><span>{days.length} {t('days')}</span><span>{itemCount} {t('activities')}</span><span>{t('estimatedCost')}: {formatMoney(cost, trip.currency_code || 'IDR', locale)}</span></div>
+    <ErrorBanner message={error} />
+    <section id="trip-member-list" hidden={!showMembers} className="trip-members"><h2>{t('membersTitle')}</h2><p>{t('roleLegend')}</p>{members.map((member) => <article key={member.id} className="trip-member"><span className="avatar">{member.avatar_url ? <img src={member.avatar_url} alt="" /> : name(member)?.charAt(0)}</span><span><strong>{name(member)}</strong><small>{t(member.role)}</small></span>{access.canManageMembers && member.role !== 'owner' && <span><Link state={{ member }} to={`/trips/${trip.id}/members/${member.id}/role`}>{t('editRole')}</Link><button type="button" onClick={() => runAction(t('removeMember'), `${name(member)}: ${t('memberLosesAccess')}`, async () => { await tripMemberService.remove(trip.id, member.id); await loadTrip() })}>{t('removeMember')}</button></span>}</article>)}</section>
+    {showSettings && <div className="dialog-backdrop" onClick={() => setShowSettings(false)}><section className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="trip-settings-title" onClick={(event) => event.stopPropagation()}><div className="trip-settings-heading"><h2 id="trip-settings-title">{t('tripSettings')}</h2><button type="button" aria-label={t('close')} onClick={() => setShowSettings(false)}><X aria-hidden="true" /></button></div>{access.canEdit && <Link to={`/trips/${trip.id}/edit`}>{t('editTrip')}</Link>}{access.canLeave && <button type="button" onClick={() => { setShowSettings(false); runAction(t('leaveTrip'), `${trip.title}: ${t('memberLosesAccess')}`, async () => { await tripMemberService.leaveTrip(trip.id); navigate('/trips', { replace: true }) }) }}>{t('leaveTrip')}</button>}{access.canDelete && <button className="ticket-delete" type="button" onClick={() => { setShowSettings(false); runAction(t('deleteTrip'), `${trip.title}: ${days.length} ${t('days')}, ${itemCount} ${t('activitiesDeleted')}`, async () => { await tripService.delete(trip.id); navigate('/trips', { replace: true }) }) }}>{t('deleteTrip')}</button>}</section></div>}
+    <ConfirmDialog {...dialogProps} />
+  </section>
 }
-
 export default TripDetail
