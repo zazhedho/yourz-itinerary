@@ -1,4 +1,5 @@
-import { Eye, EyeOff, MapPin, Plane } from 'lucide-react'
+import { Eye, EyeOff, MapPin } from 'lucide-react'
+import AuthJourney from '../../components/common/AuthJourney'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -63,21 +64,7 @@ const Login = () => {
           <p>{t('auth3')}</p>
         </div>
 
-        <div className="auth-route" aria-hidden="true">
-          <span className="auth-route-track" />
-          <span className="auth-route-point start">
-            <MapPin size={14} />
-          </span>
-          <span className="auth-route-point middle">
-            <MapPin size={14} />
-          </span>
-          <span className="auth-route-point end">
-            <MapPin size={14} />
-          </span>
-          <span className="auth-route-traveler">
-            <Plane size={18} />
-          </span>
-        </div>
+        <AuthJourney />
       </section>
 
       <div className="auth-form-wrapper">

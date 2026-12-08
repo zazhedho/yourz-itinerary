@@ -84,10 +84,6 @@
 .auth-brand-badge { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
 .auth-hero-body h1 { margin: 0; max-width: 16ch; font: 700 clamp(2rem, 8vw, 3.5rem)/1.05 var(--font-display); }
 .auth-hero-body p { max-width: 42ch; line-height: 1.5; }
-.auth-route { display: flex; align-items: center; position: relative; justify-content: space-between; margin: 8px 8px 0; }
-.auth-route-track { position: absolute; inset: 50% 0 auto; border-top: 1px dashed currentColor; }
-.auth-route-point { z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid currentColor; border-radius: 50%; background: var(--color-field); }
-.auth-route-traveler { display: none; }
 .auth-form-wrapper { padding: 20px 16px 32px; }
 .auth-card { display: grid; gap: 18px; width: min(100%, 500px); margin: auto; padding: 24px; border: 1px solid var(--color-hairline); border-radius: 12px; background: var(--color-paper); color: var(--color-ink); }
 .auth-card-header h2, .auth-card h1 { margin: 0; font: 700 1.75rem/1.15 var(--font-display); }
@@ -125,8 +121,7 @@
   .auth-screen-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(440px, 1fr); }
   .auth-hero { min-height: 100vh; padding: 40px; }
   .auth-hero-body { margin: auto 0; }
-  .auth-route { margin-bottom: 32px; }
-  .auth-form-wrapper { display: grid; align-items: center; padding: 40px; }
+    .auth-form-wrapper { display: grid; align-items: center; padding: 40px; }
 }
 .password-strength-1 { width: 20%; } .password-strength-2 { width: 40%; } .password-strength-3 { width: 60%; } .password-strength-4 { width: 80%; } .password-strength-5 { width: 100%; }
 .auth-status-language { padding: 4px; background: var(--color-field); border-radius: 8px; justify-self: end; }
@@ -141,8 +136,6 @@
 .auth-hero::after { content: ''; position: absolute; inset: 8px; border: 1.5px dashed rgba(244, 251, 249, .35); border-radius: .5rem .5rem 1rem 1rem; pointer-events: none; }
 .auth-brand-badge { align-self: flex-start; padding: 0 .9rem; background: var(--color-paper); color: var(--color-ink); border-radius: .2rem; box-shadow: 0 2px 6px rgba(0,0,0,.25); transform: rotate(-2deg); font-family: var(--font-handwriting); font-size: 1.35rem; }
 .auth-hero-body h1 { font-family: var(--font-handwriting); font-size: clamp(2.5rem, 10vw, 4rem); line-height: 1; letter-spacing: .01em; }
-.auth-route-track { border-top: 2.5px dashed var(--color-now); }
-.auth-route-point { border-color: var(--color-now); color: var(--color-now); background: var(--color-field); }
 .auth-form-wrapper { position: relative; padding-top: 28px; }
 .auth-card { position: relative; border: 1px solid var(--color-hairline); border-radius: .25rem; background: var(--color-paper) var(--dots); box-shadow: var(--shadow-card); }
 .auth-card::before { content: ''; position: absolute; top: -.65rem; left: 50%; width: 5rem; height: 1.2rem; margin-left: -2.5rem; background: var(--washi-mustard); opacity: .9; transform: rotate(-2deg); clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 100% 100%, 12% 100%, 8% 90%, 4% 100%, 0 92%); }
@@ -153,3 +146,29 @@
 .auth-card .button-primary:active { opacity: .92; }
 @media (prefers-reduced-motion: reduce) { .auth-brand-badge, .auth-card::before { transform: none; } }
 @media (min-width: 992px) { .auth-hero { margin: 16px 0 16px 16px; min-height: calc(100vh - 32px); } }
+
+/* ===== auth desktop: fill the cover and the page ===== */
+@media (min-width: 992px) {
+  .auth-hero { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' fill='none' stroke='white' stroke-opacity='.16' stroke-width='1.5'%3E%3Ccircle cx='200' cy='200' r='60'/%3E%3Ccircle cx='200' cy='200' r='100'/%3E%3Ccircle cx='200' cy='200' r='140'/%3E%3Ccircle cx='200' cy='200' r='180'/%3E%3Cpath d='M200 10v380M10 200h380' stroke-dasharray='3 7'/%3E%3Cpath d='M200 120l22 80-22 80-22-80z' fill='white' fill-opacity='.12'/%3E%3C/svg%3E") no-repeat 115% 62% / 520px, repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 6px), var(--color-field); padding: 48px 44px 40px; }
+  .auth-hero-body h1 { font-size: clamp(3.5rem, 5.6vw, 5.5rem); max-width: 11ch; }
+  .auth-hero-body p { max-width: 34ch; font-size: 1.2rem; }
+  .auth-form-wrapper { position: relative; padding: 48px; }
+    .auth-card { width: min(100%, 540px); padding: 40px 36px; gap: 22px; transform: rotate(-.5deg); }
+  .auth-card-header h2, .auth-card h1 { font-size: 2.6rem; }
+  .auth-card::after { content: ''; position: absolute; right: -1.6rem; top: -1.8rem; width: 110px; height: 110px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23b3202f' stroke-opacity='.55' stroke-width='3'%3E%3Ccircle cx='60' cy='60' r='50' stroke-dasharray='2 6' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='60' r='36'/%3E%3Cpath d='M60 36l10 24h-8v24h-4V60h-8z' fill='%23b3202f' fill-opacity='.45' stroke='none'/%3E%3C/svg%3E") no-repeat center / contain; transform: rotate(14deg); pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { .auth-card { transform: none; } }
+
+/* ===== auth route: a plane flies the trip, pins light up as it passes ===== */
+
+/* ===== auth journey: winding route that inks itself behind a paper plane ===== */
+.auth-journey { width: 100%; max-width: 560px; height: auto; margin-top: 8px; overflow: visible; }
+.auth-journey-track { fill: none; stroke: rgba(255,255,255,.35); stroke-width: 2.5; stroke-dasharray: 2 9; stroke-linecap: round; }
+.auth-journey-trail { fill: none; stroke: var(--color-now); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.auth-journey-start { fill: var(--color-now); }
+.auth-journey-pin path { fill: var(--washi-coral); stroke: var(--color-paper); stroke-width: 2; stroke-linejoin: round; }
+.auth-journey-pin circle { fill: var(--color-field); }
+.auth-journey-pin .auth-journey-ring { fill: none; stroke: var(--color-now); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: journey-ring 2.4s ease-out infinite; }
+.auth-journey-plane path { fill: var(--color-paper); stroke: var(--color-field); stroke-width: 1.5; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+@keyframes journey-ring { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .auth-journey-ring { animation: none; opacity: 0; } }
