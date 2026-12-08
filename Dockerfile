@@ -1,38 +1,45 @@
-# Stage 1: Build the Go application
-FROM golang:latest AS builder
+# syntax=docker/dockerfile:1
+
+# Stage 1: build on the runner's native platform and cross-compile for the target (no QEMU).
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
+
+ARG TARGETOS
+ARG TARGETARCH
 
 WORKDIR /app
 
 # Copy go.mod and go.sum to download dependencies first
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
-# Copy the rest of the source code
 COPY . .
 
-# Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o main .
 
-# Stage 2: Create the final image
-FROM alpine:latest
+# Stage 2: final image
+FROM alpine:3.24
 
-WORKDIR /root/
+WORKDIR /app
 
-# Install required runtime packages (tzdata for timezone support)
-RUN apk add --no-cache tzdata
+# Runtime packages and an unprivileged application user.
+RUN apk add --no-cache tzdata \
+    && addgroup -S app \
+    && adduser -S -G app app
 
-# Copy the built binary from the builder stage
-COPY --from=builder /app/main .
+COPY --from=builder /app/main ./main
 COPY entrypoint.sh ./entrypoint.sh
-
-# Copy migrations
 COPY migrations ./migrations
-
-# Ensure entrypoint is executable
 RUN chmod +x ./entrypoint.sh
 
-# Expose port 8080 to the outside world
+USER app
+
 EXPOSE 8080
 
-# Optional migration can be toggled via RUN_MIGRATION=true
+# Liveness only. PORT must be set in the container environment (the service requires it);
+# busybox provides wget.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+    CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/healthcheck" || exit 1
+
+# The entrypoint migrates at startup when RUN_MIGRATION=true.
 ENTRYPOINT ["./entrypoint.sh"]
