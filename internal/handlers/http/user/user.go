@@ -1482,7 +1482,6 @@ func (h *HandlerUser) requestEmailPasswordReset(ctx *gin.Context, req dto.Forgot
 	})
 	logger.WriteLogWithContext(ctx, logger.LogLevelInfo, fmt.Sprintf("%s; Password reset instructions sent to email: %s", logPrefix, normalizedEmail))
 	ctx.JSON(http.StatusOK, res)
-	return
 }
 func (h *HandlerUser) ResetPassword(ctx *gin.Context) {
 	var req dto.ResetPasswordRequest
@@ -1604,7 +1603,6 @@ func (h *HandlerUser) resetPasswordByEmail(ctx *gin.Context, req dto.ResetPasswo
 	})
 	res := response.Response(http.StatusOK, "Password reset successfully", logId, nil)
 	ctx.JSON(http.StatusOK, res)
-	return
 }
 
 func (h *HandlerUser) resetPasswordWithToken(ctx *gin.Context, req dto.ResetPasswordRequest, reqCtx context.Context, logId uuid.UUID, logPrefix string) {

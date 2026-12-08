@@ -58,7 +58,7 @@
 .trip-header-actions a, .trip-header-actions button, .trip-header-members a, .avatar-stack { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: inherit; background: transparent; border: 0; }
 .trip-meta-strip { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .8rem 1.25rem; border-block: 1px solid var(--color-hairline); }
 .trip-detail-layout, .trip-members { padding: .5rem 1.25rem 1.25rem; }
-.trip-member { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; padding: .75rem; margin-top: .5rem; border: 1.5px solid var(--color-hairline); border-radius: .5rem; background: #fff; flex-wrap: wrap; }
+.trip-member { display: flex; align-items: center; gap: .75rem; padding: .75rem; margin-top: .5rem; border: 1.5px solid var(--color-hairline); border-radius: .5rem; background: #fff; flex-wrap: wrap; }
 .trip-member small { display: block; }
 .trip-member button, .trip-settings-heading button, .dialog-card > button { min-height: 44px; }
 .trip-map-column { margin-top: 1rem; }
@@ -349,7 +349,7 @@
 .journal-menu-list a, .journal-menu-list button { display: flex; align-items: center; min-height: 44px; width: 100%; padding: 0 .75rem; border: 0; background: transparent; color: var(--color-ink); text-align: left; text-decoration: none; }
 .journal-menu-list .journal-delete { border-top: 1px solid var(--color-hairline); color: var(--color-danger); }
 .journal-empty { margin: 1rem 0; font: 400 1.4rem var(--font-handwriting); color: var(--color-muted); }
-.trip-detail-layout .journal-add { display: inline-flex; align-items: center; min-height: 44px; margin-top: 1rem; padding: .5rem 1.25rem; border: 2px dashed var(--color-action); border-radius: .5rem; color: var(--color-action); text-decoration: none; font-weight: 800; margin: 0 0 .75rem; }
+.trip-detail-layout .journal-add { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem 1.25rem; border: 2px dashed var(--color-action); border-radius: .5rem; color: var(--color-action); text-decoration: none; font-weight: 800; margin: 0 0 .75rem; }
 .trip-timeline-heading h2 { font: 700 1.5rem var(--font-handwriting); margin: .25rem 0 0; }
 .trip-timeline-heading a { min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 480px) {

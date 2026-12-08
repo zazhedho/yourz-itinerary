@@ -73,10 +73,9 @@ describe('GooglePlaceAutocomplete', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(250) })
     const option = within(screen.getByRole('list')).getByRole('button', { name: 'Monas' })
 
-    await act(async () => {
-      if (method === 'click') fireEvent.click(option)
-      else fireEvent.keyDown(input, { key: 'Enter' })
-    })
+    if (method === 'click') fireEvent.click(option)
+    else fireEvent.keyDown(input, { key: 'Enter' })
+    await act(async () => { await Promise.resolve() })
 
     expect(onPlaceSelect).toHaveBeenCalledWith(place)
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
