@@ -42,23 +42,21 @@ func (r *repo) ListVillagesByDistrict(ctx context.Context, districtCode string) 
 	return
 }
 
-func (r *repo) GetProvinceByCode(ctx context.Context, code string) (ret domainlocation.Province, err error) {
-	err = r.getByCode(ctx, code, &ret)
-	return
+func (r *repo) GetProvinceByCode(ctx context.Context, code string) (domainlocation.Province, error) {
+	return getByCode[domainlocation.Province](ctx, r, code)
 }
 
-func (r *repo) GetCityByCode(ctx context.Context, code string) (ret domainlocation.City, err error) {
-	err = r.getByCode(ctx, code, &ret)
-	return
+func (r *repo) GetCityByCode(ctx context.Context, code string) (domainlocation.City, error) {
+	return getByCode[domainlocation.City](ctx, r, code)
 }
 
-func (r *repo) GetDistrictByCode(ctx context.Context, code string) (ret domainlocation.District, err error) {
-	err = r.getByCode(ctx, code, &ret)
-	return
+func (r *repo) GetDistrictByCode(ctx context.Context, code string) (domainlocation.District, error) {
+	return getByCode[domainlocation.District](ctx, r, code)
 }
 
-func (r *repo) getByCode(ctx context.Context, code string, result interface{}) error {
-	return r.DB.WithContext(ctx).Where(activeCodeCondition, code).First(result).Error
+func getByCode[T any](ctx context.Context, r *repo, code string) (ret T, err error) {
+	err = r.DB.WithContext(ctx).Where(activeCodeCondition, code).First(&ret).Error
+	return ret, err
 }
 
 func (r *repo) UpsertProvinces(ctx context.Context, items []domainlocation.Province) error {
