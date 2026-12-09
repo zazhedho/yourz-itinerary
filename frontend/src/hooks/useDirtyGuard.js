@@ -3,7 +3,9 @@ import { useBlocker } from 'react-router-dom'
 import { useT } from '../i18n/useT'
 import { useConfirm } from './useConfirm'
 
-const useDirtyGuard = (dirty, saved = { current: false }) => {
+const defaultSaved = { current: false }
+
+const useDirtyGuard = (dirty, saved = defaultSaved) => {
   const { t } = useT()
   const { confirm, dialogProps } = useConfirm()
   const blocker = useBlocker(() => dirty && !saved.current)

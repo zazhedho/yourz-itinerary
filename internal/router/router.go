@@ -125,7 +125,7 @@ func (r *Routes) UserRoutes() {
 		}
 	}
 
-	h := userHandler.NewUserHandler(uc, blacklistRepo, userSessionSvc, loginLimiter, svcAudit, svcAppConfig, registerOTPService, passwordResetService)
+	h := userHandler.NewUserHandler(uc, userHandler.Dependencies{BlacklistRepo: blacklistRepo, SessionSvc: userSessionSvc, LoginLimiter: loginLimiter, AuditService: svcAudit, AppConfigService: svcAppConfig, OTPService: registerOTPService, ResetService: passwordResetService})
 	mdw := middlewares.NewMiddleware(blacklistRepo, pRepo)
 
 	// Setup register rate limiter

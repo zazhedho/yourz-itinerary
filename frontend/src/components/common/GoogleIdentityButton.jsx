@@ -72,13 +72,17 @@ const GoogleIdentityButton = ({ disabled = false, onCredential, onError, text = 
 
       api.initialize({
         client_id: clientId,
-        callback: (response) => {
+        callback: async (response) => {
           const token = String(response.credential || '').trim()
           if (!token) {
             onErrorRef.current?.(t('auth89'))
             return
           }
-          void onCredentialRef.current(token)
+          try {
+            await onCredentialRef.current(token)
+          } catch {
+            onErrorRef.current?.(t('auth89'))
+          }
         },
       })
 
@@ -96,7 +100,12 @@ const GoogleIdentityButton = ({ disabled = false, onCredential, onError, text = 
       setAvailable(true)
     }
 
-    init()
+    init().catch(() => {
+      if (!cancelled) {
+        setAvailable(false)
+        onErrorRef.current?.(t('auth88'))
+      }
+    })
 
     return () => {
       cancelled = true

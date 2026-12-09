@@ -26,7 +26,7 @@ const TripCard = ({ trip, now }) => {
   const members = trip.members || []
   const memberCount = trip.member_count || members.length || 1
 
-  const tape = ['coral', 'mustard', 'sky', 'leaf'][Math.abs([...String(trip.id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0)) % 4]
+  const tape = ['coral', 'mustard', 'sky', 'leaf'][Math.abs([...String(trip.id)].reduce((sum, ch) => sum + ch.charAt(0).codePointAt(0), 0)) % 4]
   return (
     <Link className={`trip-book trip-book--${status}`} to={`/trips/${trip.id}`}>
       <div className="trip-book-photo">

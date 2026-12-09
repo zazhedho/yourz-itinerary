@@ -124,6 +124,7 @@ type weatherUsageFake struct {
 type weatherCacheFake struct {
 	daily       map[string]domainweather.Forecast
 	hourly      map[string][]domainweather.HourlyForecast
+	hourlyErr   error
 	unavailable bool
 }
 
@@ -148,6 +149,9 @@ func (f *weatherCacheFake) SetDaily(_ context.Context, key string, forecast doma
 func (f *weatherCacheFake) GetHourly(_ context.Context, key string) ([]domainweather.HourlyForecast, error) {
 	if f.unavailable {
 		return nil, interfaceweather.ErrCacheUnavailable
+	}
+	if f.hourlyErr != nil {
+		return nil, f.hourlyErr
 	}
 	forecasts, ok := f.hourly[key]
 	if !ok {
@@ -370,6 +374,27 @@ func TestWeatherServiceHourlyCacheHitSkipsUsageAndProvider(t *testing.T) {
 	got, err := service.GetByDay(context.Background(), "user-1", "day-1")
 	if err != nil || got.Items[0].ForecastType != domainweather.ForecastTypeHourly || provider.calls != 0 || provider.hourlyCalls != 0 || usage.calls != 0 {
 		t.Fatalf("hourly cache did not bypass usage/provider: %+v provider=%d hourly=%d usage=%d err=%v", got, provider.calls, provider.hourlyCalls, usage.calls, err)
+	}
+}
+
+func TestWeatherServiceHourlyCacheErrorKeepsDailyForecast(t *testing.T) {
+	start := "20:00"
+	item := weatherItem("item-1", 1, 2)
+	item.StartTime = &start
+	cache := &weatherCacheFake{
+		daily: map[string]domainweather.Forecast{
+			"weather:daily:2026-08-03:1.0000:2.0000": {ForecastDate: "2026-08-03", TimeZone: "Asia/Jakarta", MinTemperatureC: 24, MaxTemperatureC: 31},
+		},
+		hourlyErr: errors.New("hourly cache unavailable"),
+	}
+	provider := &weatherProviderFake{}
+	usage := &weatherUsageFake{allowed: true}
+	service := weatherServiceFixture(t, []domainitem.ItineraryItem{item}, provider, usage)
+	service.Cache = cache
+
+	got, err := service.GetByDay(context.Background(), "user-1", "day-1")
+	if err != nil || got.Items[0].ForecastType != domainweather.ForecastTypeDaily || got.Items[0].Status != string(domainweather.StatusAvailable) || provider.calls != 0 || provider.hourlyCalls != 0 || usage.calls != 0 {
+		t.Fatalf("hourly cache error replaced daily forecast: %+v provider=%d hourly=%d usage=%d err=%v", got, provider.calls, provider.hourlyCalls, usage.calls, err)
 	}
 }
 

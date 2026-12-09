@@ -1,7 +1,9 @@
 package interfacelocation
 
-import "context"
-import domainlocation "yourz-itinerary/internal/domain/location"
+import (
+	"context"
+	domainlocation "yourz-itinerary/internal/domain/location"
+)
 
 type RepoLocationInterface interface {
 	ListProvinces(ctx context.Context) ([]domainlocation.Province, error)

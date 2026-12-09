@@ -42,7 +42,7 @@ const Profile = () => {
       <label>{t('accountPhone')}<input value={phone} onChange={(event) => { setPhone(event.target.value); setSaved(false) }} /></label>
       <label>{t('accountEmail')}<input value={user?.email || ''} disabled /></label>
       <button className="account-primary" disabled={submitting || (name === user?.name && phone === (user?.phone || ''))} type="submit">{t(submitting ? 'formSaving' : 'saveChanges')}</button>
-      <p role="status">{saved && t('saved')}</p>
+      <output style={{ display: 'block' }}>{saved && t('saved')}</output>
     </form>
     <section className="account-section account-language"><h2>{t('language')}</h2><LanguageSwitch /></section>
     <section className="account-section"><h2>{t('securityAccess')}</h2><div className="account-links">

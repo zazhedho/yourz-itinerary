@@ -6,7 +6,7 @@ export const emptyToUndefined = (value) => {
 export const normalizeClockTime = (value) => {
   if (!value) return value
   const trimmed = String(value).trim()
-  const match = trimmed.match(/^(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/)
+  const match = /^(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(trimmed)
   if (!match) return trimmed
   return `${match[1]}:${match[2]}`
 }

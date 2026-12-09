@@ -43,7 +43,7 @@ const CoordinatePicker = ({ latitude, longitude, onPick }) => {
       markerRef.current.map = map
     }
 
-    syncMarker()
+    syncMarker().catch((error) => console.warn('Could not draw the location marker', error))
 
     return () => {
       active = false

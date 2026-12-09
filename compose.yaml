@@ -30,8 +30,9 @@ services:
       - GOOGLE_CLIENT_ID=${FRONTEND_GOOGLE_CLIENT_ID:-}
       - GOOGLE_MAPS_API_KEY=${FRONTEND_GOOGLE_MAPS_API_KEY:-}
       - GOOGLE_MAPS_MAP_ID=${FRONTEND_GOOGLE_MAPS_MAP_ID:-}
+      - UNSPLASH_ACCESS_KEY=${FRONTEND_UNSPLASH_ACCESS_KEY:-}
     ports:
-      - "127.0.0.1:3004:80"
+      - "127.0.0.1:3004:8080"
     restart: unless-stopped
     logging:
       driver: json-file

@@ -15,6 +15,8 @@ import (
 	"yourz-itinerary/utils"
 )
 
+const dateLayout = "2006-01-02"
+
 var (
 	ErrInvalidTimezone  = errors.New("invalid timezone")
 	ErrInvalidCurrency  = errors.New("invalid currency code; must be a 3-letter uppercase ISO 4217 code")
@@ -56,10 +58,10 @@ func tripToList(trip domaintrip.Trip, memberCount, dayCount int) dto.TripListRes
 	}
 
 	if trip.StartDate != nil {
-		tr.StartDate = new(trip.StartDate.Format("2006-01-02"))
+		tr.StartDate = new(trip.StartDate.Format(dateLayout))
 	}
 	if trip.EndDate != nil {
-		tr.EndDate = new(trip.EndDate.Format("2006-01-02"))
+		tr.EndDate = new(trip.EndDate.Format(dateLayout))
 	}
 	if trip.UpdatedAt != nil {
 		tr.UpdatedAt = new(trip.UpdatedAt.Format(time.RFC3339))
@@ -80,12 +82,7 @@ func buildItineraryDaySyncPlan(trip domaintrip.Trip, userId string, now time.Tim
 		return plan
 	}
 
-	existingByNumber := make(map[int]domainitineraryday.ItineraryDay, len(existing))
-	for _, day := range existing {
-		if day.DayNumber > 0 {
-			existingByNumber[day.DayNumber] = day
-		}
-	}
+	existingByNumber := indexItineraryDaysByNumber(existing)
 
 	end := *trip.StartDate
 	if trip.EndDate != nil {
@@ -99,7 +96,7 @@ func buildItineraryDaySyncPlan(trip domaintrip.Trip, userId string, now time.Tim
 	for current, dayNumber := *trip.StartDate, 1; !current.After(end); current, dayNumber = current.AddDate(0, 0, 1), dayNumber+1 {
 		lastDayNumber = dayNumber
 		if existingDay, exists := existingByNumber[dayNumber]; exists {
-			if existingDay.Date == nil || existingDay.Date.Format("2006-01-02") != current.Format("2006-01-02") {
+			if existingDay.Date == nil || existingDay.Date.Format(dateLayout) != current.Format(dateLayout) {
 				existingDay.Date = new(current)
 				existingDay.UpdatedBy = userId
 				existingDay.UpdatedAt = &now
@@ -128,6 +125,16 @@ func buildItineraryDaySyncPlan(trip domaintrip.Trip, userId string, now time.Tim
 	return plan
 }
 
+func indexItineraryDaysByNumber(days []domainitineraryday.ItineraryDay) map[int]domainitineraryday.ItineraryDay {
+	byNumber := make(map[int]domainitineraryday.ItineraryDay, len(days))
+	for _, day := range days {
+		if day.DayNumber > 0 {
+			byNumber[day.DayNumber] = day
+		}
+	}
+	return byNumber
+}
+
 func tripToDetail(trip domaintrip.Trip, members []domaintripmember.TripMember, usersByID map[string]domainuser.Users, days []domainitineraryday.ItineraryDay, itemsByDay map[string][]domainitineraryitem.ItineraryItem) dto.TripDetailResponse {
 	tr := dto.TripDetailResponse{
 		Id:           trip.Id,
@@ -143,10 +150,10 @@ func tripToDetail(trip domaintrip.Trip, members []domaintripmember.TripMember, u
 	}
 
 	if trip.StartDate != nil {
-		tr.StartDate = new(trip.StartDate.Format("2006-01-02"))
+		tr.StartDate = new(trip.StartDate.Format(dateLayout))
 	}
 	if trip.EndDate != nil {
-		tr.EndDate = new(trip.EndDate.Format("2006-01-02"))
+		tr.EndDate = new(trip.EndDate.Format(dateLayout))
 	}
 	if trip.UpdatedAt != nil {
 		tr.UpdatedAt = new(trip.UpdatedAt.Format(time.RFC3339))

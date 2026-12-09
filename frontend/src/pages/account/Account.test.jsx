@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -31,6 +31,7 @@ describe('account', () => {
     const user = userEvent.setup()
     renderPage(<Profile />)
     const group = screen.getByRole('group', { name: 'Language' })
+    expect(group.tagName).toBe('FIELDSET')
     expect(within(group).getByRole('button', { name: 'EN' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(within(group).getByRole('button', { name: 'ID' }))
     expect(setLanguage).toHaveBeenCalledWith('id')
@@ -39,14 +40,25 @@ describe('account', () => {
     const user = userEvent.setup()
     logout.mockClear()
     renderPage(<Profile />)
-    await user.click(screen.getByRole('button', { name: /sign out/i }))
+    const trigger = screen.getByRole('button', { name: /sign out/i })
+    await user.click(trigger)
     const dialog = screen.getByRole('dialog', { name: 'Sign out?' })
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' })
+    expect(dialog.tagName).toBe('DIALOG')
+    expect(cancel).toHaveFocus()
+    const confirm = within(dialog).getByRole('button', { name: 'Sign out' })
+    await user.tab({ shift: true })
+    expect(confirm).toHaveFocus()
+    await user.tab()
+    expect(cancel).toHaveFocus()
     expect(logout).not.toHaveBeenCalled()
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user.click(cancel)
+    expect(trigger).toHaveFocus()
     expect(logout).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: /sign out/i }))
-    await user.keyboard('{Escape}')
+    await user.click(trigger)
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
     await user.click(screen.getByRole('button', { name: /sign out/i }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out' }))
     expect(logout).toHaveBeenCalledTimes(1)
