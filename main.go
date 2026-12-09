@@ -101,6 +101,7 @@ func main() {
 	routes.LocationRoutes()
 	routes.TripRoutes()
 	routes.TripMemberRoutes()
+	routes.TripInvitationRoutes()
 	routes.ItineraryDayRoutes()
 	routes.ItineraryItemRoutes()
 	routes.WeatherRoutes()

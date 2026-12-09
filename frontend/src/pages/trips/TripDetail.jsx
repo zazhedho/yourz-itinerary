@@ -8,6 +8,7 @@ import Modal from '../../components/common/Modal'
 import PageSkeleton from '../../components/common/PageSkeleton'
 import RetryState from '../../components/common/RetryState'
 import TripMapOverview from '../../components/maps/TripMapOverview'
+import PendingInvitations from '../../components/trips/PendingInvitations'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useAuth } from '../../hooks/useAuth'
 import { useT } from '../../i18n/useT'
@@ -200,6 +201,7 @@ const TripDetail = () => {
     <div className="trip-meta-strip"><span>{days.length} {t('days')}</span><span>{itemCount} {t('activities')}</span><span>{t('estimatedCost')}: {formatMoney(cost, trip.currency_code || 'IDR', locale)}</span></div>
     <ErrorBanner message={error} />
     <TripMembers tripId={trip.id} members={members} canManage={access.canManageMembers} onRemove={removeMember} show={showMembers} t={t} locale={locale} />
+    {access.currentRole === 'owner' && <PendingInvitations key={trip.id} tripId={trip.id} confirm={confirm} />}
     {showSettings && <TripSettings trip={trip} access={access} dayCount={days.length} itemCount={itemCount} onDismiss={() => setShowSettings(false)} runAction={runAction} navigate={navigate} t={t} />}
     <ConfirmDialog {...dialogProps} />
   </section>

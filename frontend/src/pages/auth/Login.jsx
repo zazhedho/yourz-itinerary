@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react'
 import AuthJourney from '../../components/common/AuthJourney'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import { useT } from '../../i18n/useT'
 import ErrorBanner from '../../components/common/ErrorBanner'
@@ -16,7 +16,6 @@ const Login = () => {
   const { t } = useT()
   const { googleLogin, login, error } = useAuth()
   const { enabled: registerEnabled } = useRegisterStatus()
-  const navigate = useNavigate()
   const [form, setForm] = useState({ identifier: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [googleError, setGoogleError] = useState('')
@@ -27,17 +26,15 @@ const Login = () => {
   const handleSubmit = async (event) => {
     event.preventDefault()
     setSubmitting(true)
-    const ok = await login(form)
+    await login(form)
     setSubmitting(false)
-    if (ok) navigate('/trips', { replace: true })
   }
 
   const handleGoogleCredential = async (idToken) => {
     setGoogleError('')
     setGoogleSubmitting(true)
-    const ok = await googleLogin(idToken)
+    await googleLogin(idToken)
     setGoogleSubmitting(false)
-    if (ok) navigate('/trips', { replace: true })
   }
 
   const handleChange = (event) => {

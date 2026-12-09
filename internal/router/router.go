@@ -19,10 +19,12 @@ import (
 	roleHandler "yourz-itinerary/internal/handlers/http/role"
 	sessionHandler "yourz-itinerary/internal/handlers/http/session"
 	tripHandler "yourz-itinerary/internal/handlers/http/trip"
+	tripInvitationHandler "yourz-itinerary/internal/handlers/http/tripinvitation"
 	tripMemberHandler "yourz-itinerary/internal/handlers/http/tripmember"
 	userHandler "yourz-itinerary/internal/handlers/http/user"
 	weatherHandler "yourz-itinerary/internal/handlers/http/weather"
 	interfacesession "yourz-itinerary/internal/interfaces/session"
+	interfacetripinvitation "yourz-itinerary/internal/interfaces/tripinvitation"
 	appConfigRepo "yourz-itinerary/internal/repositories/appconfig"
 	auditRepo "yourz-itinerary/internal/repositories/audit"
 	authRepo "yourz-itinerary/internal/repositories/auth"
@@ -36,6 +38,7 @@ import (
 	roleRepo "yourz-itinerary/internal/repositories/role"
 	sessionRepo "yourz-itinerary/internal/repositories/session"
 	tripRepo "yourz-itinerary/internal/repositories/trip"
+	tripInvitationRepo "yourz-itinerary/internal/repositories/tripinvitation"
 	tripMemberRepo "yourz-itinerary/internal/repositories/tripmember"
 	userRepo "yourz-itinerary/internal/repositories/user"
 	weatherRepo "yourz-itinerary/internal/repositories/weather"
@@ -51,6 +54,7 @@ import (
 	roleSvc "yourz-itinerary/internal/services/role"
 	sessionSvc "yourz-itinerary/internal/services/session"
 	tripSvc "yourz-itinerary/internal/services/trip"
+	tripInvitationSvc "yourz-itinerary/internal/services/tripinvitation"
 	tripMemberSvc "yourz-itinerary/internal/services/tripmember"
 	userSvc "yourz-itinerary/internal/services/user"
 	weatherSvc "yourz-itinerary/internal/services/weather"
@@ -366,18 +370,40 @@ func (r *Routes) TripRoutes() {
 func (r *Routes) TripMemberRoutes() {
 	tRepo := tripRepo.NewTripRepo(r.DB)
 	mRepo := tripMemberRepo.NewTripMemberRepo(r.DB)
-	uRepo := userRepo.NewUserRepo(r.DB)
-	svc := tripMemberSvc.NewTripMemberService(tRepo, mRepo, uRepo)
+	svc := tripMemberSvc.NewTripMemberService(tRepo, mRepo)
 	h := tripMemberHandler.NewTripMemberHandler(svc)
 	mdw := r.newItineraryAuthMiddleware()
 
 	trips := r.App.Group("/api/trips").Use(mdw.AuthMiddleware())
 	{
-		trips.POST("/:id/members", h.AddMember)
 		trips.PUT("/:id/members/:member_id", h.UpdateMemberRole)
 		trips.DELETE("/:id/members/:member_id", h.RemoveMember)
 		trips.DELETE("/:id/leave", h.LeaveTrip)
 	}
+}
+
+func (r *Routes) TripInvitationRoutes() {
+	var sender interfacetripinvitation.InvitationMailer
+	if emailSender, err := mailer.NewBrevoSenderFromEnv(); err == nil {
+		sender = emailSender
+	} else {
+		logger.WriteLog(logger.LogLevelWarn, "Email sender not configured: ", err)
+	}
+	repo := tripInvitationRepo.NewTripInvitationRepo(r.DB)
+	svc := tripInvitationSvc.NewTripInvitationService(repo, tripRepo.NewTripRepo(r.DB), userRepo.NewUserRepo(r.DB), sender, config.LoadInvitationConfig())
+	h := tripInvitationHandler.NewTripInvitationHandler(svc, auditSvc.NewAuditService(auditRepo.NewAuditRepo(r.DB)))
+	auth := r.newItineraryAuthMiddleware().AuthMiddleware()
+
+	trips := r.App.Group("/api/trips").Use(auth)
+	{
+		trips.POST("/:id/invitations", h.Create)
+		trips.GET("/:id/invitations", h.List)
+		trips.POST("/:id/invitations/:invitation_id/resend", h.Resend)
+		trips.DELETE("/:id/invitations/:invitation_id", h.Revoke)
+	}
+	previewLimiter := middlewares.IPRateLimitMiddleware(database.GetRedisClient(), "invitation_preview", 30, time.Minute)
+	r.App.POST("/api/invitations/preview", previewLimiter, h.Preview)
+	r.App.POST("/api/invitations/accept", auth, h.Accept)
 }
 
 func (r *Routes) ItineraryDayRoutes() {

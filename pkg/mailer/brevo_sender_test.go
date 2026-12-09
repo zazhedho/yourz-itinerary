@@ -92,3 +92,30 @@ func TestBrevoSenderSendMethodsReturnSMTPError(t *testing.T) {
 		t.Fatal("expected reset smtp error")
 	}
 }
+
+func TestBuildTripInvitationMessage(t *testing.T) {
+	sender := &BrevoSender{From: "from@example.com\r\n", AppName: "Trip App\r\n"}
+	message := string(buildTripInvitationMessage(sender.From, "to@example.com\r\n", sender.InvitationSubject, sender.AppName, invitationMessage{"<Alice>\r\nBcc: x@y.z", "<script>", "viewer", "https://example.com/accept?first=1&token=test", 24 * time.Hour}))
+	headers, body, ok := strings.Cut(message, "\r\n\r\n")
+	if !ok || !strings.Contains(headers, "Subject: You're invited to a trip on Trip App\r\n") || strings.Contains(headers, "Bcc:") {
+		t.Fatalf("unexpected headers: %q", headers)
+	}
+	plain, html, ok := strings.Cut(body, "Content-Type: text/html; charset=UTF-8")
+	if !ok || !strings.Contains(plain, "<script>") || !strings.Contains(plain, "viewer") {
+		t.Fatalf("unexpected plain body: %q", plain)
+	}
+	for _, want := range []string{"&lt;Alice&gt;", "&lt;script&gt;", "viewer", "first=1&amp;token=test", "24 hours"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("HTML body missing %q", want)
+		}
+	}
+	if strings.Contains(html, "<script>") {
+		t.Fatal("raw HTML in invitation")
+	}
+
+	sender.InvitationSubject = "Join {appName}\r\n"
+	message = string(buildTripInvitationMessage(sender.From, "to@example.com", sender.InvitationSubject, "Zego", invitationMessage{"Alice", "Trip", "editor", "https://example.com/accept", 24 * time.Hour}))
+	if !strings.Contains(message, "Subject: Join Zego\r\nMIME-Version:") {
+		t.Fatal("custom subject was not substituted and sanitized")
+	}
+}

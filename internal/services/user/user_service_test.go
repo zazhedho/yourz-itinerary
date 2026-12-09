@@ -1081,3 +1081,18 @@ func TestImpersonationValidationBranches(t *testing.T) {
 		t.Fatalf("expected not impersonated error, got %v", err)
 	}
 }
+
+func TestUpdateEmailVerification(t *testing.T) {
+	verified := time.Now()
+	for _, tc := range []struct {
+		email   string
+		cleared bool
+	}{{" NEW@example.com ", true}, {" OLD@example.com ", false}} {
+		repo := &userRepoMock{user: domainuser.Users{Id: "u", Email: "old@example.com", EmailVerifiedAt: &verified}}
+		svc := NewUserService(repo, nil, nil, nil)
+		_, err := svc.Update(context.Background(), "u", dto.UserUpdate{Email: tc.email})
+		if err != nil || (repo.updated.EmailVerifiedAt == nil) != tc.cleared {
+			t.Errorf("email %q: verification=%v error=%v", tc.email, repo.updated.EmailVerifiedAt, err)
+		}
+	}
+}

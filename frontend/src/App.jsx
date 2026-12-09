@@ -18,6 +18,7 @@ const TripList = lazy(() => import('./pages/trips/TripList'))
 const TripDetail = lazy(() => import('./pages/trips/TripDetail'))
 const TripForm = lazy(() => import('./pages/trips/TripForm'))
 const TripMemberAdd = lazy(() => import('./pages/tripmembers/TripMemberAdd'))
+const AcceptInvitation = lazy(() => import('./pages/invitations/AcceptInvitation'))
 const ItineraryDayForm = lazy(() => import('./pages/itinerarydays/ItineraryDayForm'))
 const ItineraryItemForm = lazy(() => import('./pages/itineraryitems/ItineraryItemForm'))
 const ItineraryItemReorder = lazy(() => import('./pages/itineraryitems/ItineraryItemReorder'))
@@ -27,6 +28,7 @@ const App = () => (
   <Suspense fallback={<Loading />}>
     <ScrollToTop />
     <Routes>
+      <Route path="/invitations/accept" element={<AcceptInvitation />} />
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

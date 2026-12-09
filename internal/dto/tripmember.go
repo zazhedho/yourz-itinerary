@@ -1,10 +1,5 @@
 package dto
 
-type AddTripMemberRequest struct {
-	Email string `json:"email" binding:"required,email"`
-	Role  string `json:"role" binding:"required,oneof=viewer editor"`
-}
-
 type UpdateTripMemberRoleRequest struct {
 	Role string `json:"role" binding:"required,oneof=viewer editor"`
 }

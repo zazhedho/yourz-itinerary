@@ -1,7 +1,8 @@
+import { PENDING_INVITATION_TOKEN } from '../../utils/invitation'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nProvider } from '../../i18n/I18nProvider'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import authService from '../../services/authService'
@@ -34,7 +35,22 @@ vi.mock('../../services/authService', () => ({
   },
 }))
 
-const renderRegister = () => render(<Register />, { wrapper: ({ children }) => <I18nProvider><MemoryRouter>{children}</MemoryRouter></I18nProvider> })
+const Destination = () => {
+  const { pathname, search } = useLocation()
+  return <output>{pathname}{search}</output>
+}
+
+const renderRegister = () => render(
+  <I18nProvider>
+    <MemoryRouter initialEntries={['/register']}>
+      <Routes>
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Destination />} />
+        <Route path="/invitations/accept" element={<Destination />} />
+      </Routes>
+    </MemoryRouter>
+  </I18nProvider>,
+)
 
 describe('Register', () => {
   beforeEach(() => {
@@ -101,6 +117,27 @@ describe('Register', () => {
     await user.type(otpInput, '12ab345678')
 
     expect(otpInput).toHaveValue('123456')
+  })
+
+  it('returns to the invitation after successful OTP registration', async () => {
+    sessionStorage.setItem(PENDING_INVITATION_TOKEN, 'invite_123')
+    sessionStorage.setItem('register_otp_step', 'true')
+    const credentials = {
+      name: 'Ari',
+      email: 'ari@example.com',
+      phone: '628123456789',
+      password: 'Password123!',
+      otp_code: '123456',
+    }
+    sessionStorage.setItem('register_form', JSON.stringify({ ...credentials, confirm_password: credentials.password }))
+    const user = userEvent.setup()
+    renderRegister()
+
+    await user.click(await screen.findByRole('button', { name: 'Verifikasi dan daftar' }))
+
+    expect(authService.register).toHaveBeenCalledWith(credentials)
+    expect(await screen.findByText('/invitations/accept?token=invite_123')).toBeVisible()
+    expect(sessionStorage.getItem(PENDING_INVITATION_TOKEN)).toBe('invite_123')
   })
 
   it('normalizes whitespace in registration fields', async () => {

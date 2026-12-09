@@ -1,11 +1,14 @@
 package router
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/gin-gonic/gin"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -66,6 +69,7 @@ func TestRouteGroupsRegisterWithDryRunDB(t *testing.T) {
 	routes.LocationRoutes()
 	routes.TripRoutes()
 	routes.TripMemberRoutes()
+	routes.TripInvitationRoutes()
 	routes.ItineraryDayRoutes()
 	routes.ItineraryItemRoutes()
 	routes.WeatherRoutes()
@@ -85,6 +89,12 @@ func TestRouteGroupsRegisterWithDryRunDB(t *testing.T) {
 		"GET /api/audits",
 		"GET /api/location/province",
 		"POST /api/location/sync",
+		"POST /api/trips/:id/invitations",
+		"GET /api/trips/:id/invitations",
+		"POST /api/trips/:id/invitations/:invitation_id/resend",
+		"DELETE /api/trips/:id/invitations/:invitation_id",
+		"POST /api/invitations/preview",
+		"POST /api/invitations/accept",
 		"DELETE /api/trips/:id/leave",
 		"DELETE /api/trips/:id/members/:member_id",
 		"GET /api/itinerary-days/:id/weather",
@@ -94,10 +104,50 @@ func TestRouteGroupsRegisterWithDryRunDB(t *testing.T) {
 		}
 	}
 
+	if registered["POST /api/trips/:id/members"] {
+		t.Fatal("legacy add member route is still registered")
+	}
+
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/itinerary-days/550e8400-e29b-41d4-a716-446655440000/weather", nil)
 	routes.App.ServeHTTP(rec, req)
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected weather route to require auth, got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestInvitationRoutesProtectTokensAndRequireAuth(t *testing.T) {
+	var logs bytes.Buffer
+	writer := gin.DefaultWriter
+	gin.DefaultWriter = &logs
+	t.Cleanup(func() { gin.DefaultWriter = writer })
+
+	routes := NewRoutes()
+	routes.DB = newRouterDryRunDB(t)
+	routes.TripInvitationRoutes()
+	token := strings.Repeat("A", 43)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/invitations/preview", strings.NewReader(`{"token":"`+token+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	routes.App.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "Invitation not found") {
+		t.Fatalf("preview returned %d or an unexpected message, want 404 with a generic message", rec.Code)
+	}
+	if strings.Contains(logs.String(), token) {
+		t.Fatal("preview token appeared in the access log")
+	}
+
+	for _, tc := range []struct{ method, path string }{
+		{http.MethodPost, "/api/trips/550e8400-e29b-41d4-a716-446655440000/invitations"},
+		{http.MethodGet, "/api/trips/550e8400-e29b-41d4-a716-446655440000/invitations"},
+		{http.MethodPost, "/api/trips/550e8400-e29b-41d4-a716-446655440000/invitations/550e8400-e29b-41d4-a716-446655440001/resend"},
+		{http.MethodDelete, "/api/trips/550e8400-e29b-41d4-a716-446655440000/invitations/550e8400-e29b-41d4-a716-446655440001"},
+		{http.MethodPost, "/api/invitations/accept"},
+	} {
+		rec := httptest.NewRecorder()
+		routes.App.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), tc.method, tc.path, nil))
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s %s returned %d, want 401", tc.method, tc.path, rec.Code)
+		}
 	}
 }
