@@ -115,7 +115,7 @@ func buildOTPMessage(from, to, subject, appName, code string, ttl time.Duration)
 
 	safeAppName := html.EscapeString(appName)
 	textBody := fmt.Sprintf("Your registration verification code is: %s\nThis code expires in %d minutes.\nIf you did not register, ignore this email.\n", code, minutes)
-	htmlBody := emailLayout(appName, fmt.Sprintf(`<p>Hello,</p><p>Use this code to complete your %s registration:</p><p style="margin:8px 0;font-size:32px;font-weight:bold;letter-spacing:6px;color:%s">%s</p><p>This code expires in %d minutes.</p><p style="font-size:13px;color:%s">If you did not register, ignore this email.</p>`, safeAppName, colorPrimary, html.EscapeString(code), minutes, colorMuted))
+	htmlBody := emailLayout(appName, fmt.Sprintf(`<p>Hello,</p><p>Use this code to complete your %s registration:</p><p style="margin:8px 0;padding-left:6px;font-size:32px;font-weight:bold;letter-spacing:6px;color:%s">%s</p><p>This code expires in %d minutes.</p><p style="font-size:13px;color:%s">If you did not register, ignore this email.</p>`, safeAppName, colorPrimary, html.EscapeString(code), minutes, colorMuted))
 	return buildMultipartMessage(from, to, subject, textBody, htmlBody)
 }
 
@@ -159,8 +159,8 @@ func buildTripInvitationMessage(from, to, subject, appName string, invitation in
 		{"Role", flattenBody(invitation.role)},
 		{"Valid for", fmt.Sprintf("%d hours", int(invitation.ttl.Hours()))},
 	})
-	htmlBody := emailLayout(appName, fmt.Sprintf(`<p>%s</p>%s%s<p>%s</p><p style="font-size:13px;color:%s">%s</p>`,
-		html.EscapeString(intro), details, emailButton("Accept invitation", invitation.acceptURL), expiry, colorMuted, ignoreNote))
+	htmlBody := emailLayout(appName, fmt.Sprintf(`<p style="margin:0 0 8px;text-align:center;font-size:22px;font-weight:bold">You're invited to a trip</p><p style="margin:0 0 16px;text-align:center">Review the details below, then accept to join.</p>%s%s<p style="text-align:center;font-size:13px;color:%s">%s</p>`,
+		details, emailButton("Accept invitation", invitation.acceptURL), colorMuted, ignoreNote))
 	return buildMultipartMessage(stripHeaderBreaks(from), stripHeaderBreaks(to), stripHeaderBreaks(subject), textBody, htmlBody)
 }
 

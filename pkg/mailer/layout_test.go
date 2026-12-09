@@ -18,6 +18,16 @@ func TestEmailLayoutBrandsAndEscapes(t *testing.T) {
 	}
 }
 
+func TestEmailLayoutCentersContentAndDetailsStayLeftAligned(t *testing.T) {
+	out := emailLayout("Zego", "<p>x</p>")
+	if strings.Count(out, "text-align:center") < 3 {
+		t.Fatalf("header, body and footer cells must be centered: %s", out)
+	}
+	if rows := emailDetails([][2]string{{"Role", "viewer"}}); strings.Count(rows, "text-align:left") != 2 {
+		t.Fatalf("detail label and value cells must stay left-aligned: %s", rows)
+	}
+}
+
 func TestEmailButtonShowsVisibleURLAndEscapes(t *testing.T) {
 	out := emailButton("Accept <now>", `https://example.com/a?x=1&token="t"`)
 	if strings.Count(out, "x=1&amp;token=&#34;t&#34;") != 2 {
@@ -54,5 +64,12 @@ func TestAllEmailsUseTheBrandedLayout(t *testing.T) {
 		if !strings.Contains(invite, want) {
 			t.Errorf("invitation missing %q", want)
 		}
+	}
+	_, htmlPart, _ := strings.Cut(invite, "Content-Type: text/html")
+	if strings.Contains(htmlPart, "invited you to join") || strings.Contains(htmlPart, "expires in") {
+		t.Error("HTML must not repeat the details already shown in the card")
+	}
+	if strings.Count(htmlPart, "text-align:center") < 3 || !strings.Contains(htmlPart, `align="center"`) {
+		t.Error("invitation title, card and button must be centered")
 	}
 }
