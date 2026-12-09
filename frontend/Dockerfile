@@ -11,11 +11,13 @@ RUN npm run build
 
 # 2) Serve it with nginx. API URL and Google keys are not baked in: the container
 #    writes env-config.js from its environment at start (see docker/40-env-config.sh).
-FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY docker/40-env-config.sh /docker-entrypoint.d/40-env-config.sh
-RUN chmod +x /docker-entrypoint.d/40-env-config.sh
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
+FROM nginxinc/nginx-unprivileged:alpine
+USER root
+COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chown=nginx:nginx docker/40-env-config.sh /docker-entrypoint.d/40-env-config.sh
+COPY --chown=nginx:nginx --from=build /app/dist /usr/share/nginx/html
+RUN chmod +x /docker-entrypoint.d/40-env-config.sh && chown nginx:nginx /usr/share/nginx/html
+USER nginx
+EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
