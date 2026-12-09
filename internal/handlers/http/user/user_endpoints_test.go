@@ -79,7 +79,7 @@ func (s *userServiceTestDouble) LogoutUser(ctx context.Context, token string) er
 	s.logoutToken = token
 	return s.err
 }
-func (s *userServiceTestDouble) ImpersonateUser(ctx context.Context, targetUserId string, logId string) (string, error) {
+func (s *userServiceTestDouble) ImpersonateUser(ctx context.Context, targetUserId, logId string) (string, error) {
 	if s.err != nil {
 		return "", s.err
 	}
@@ -233,7 +233,7 @@ type sessionServiceUserHandlerTestDouble struct {
 	rotatedExpiry   time.Time
 }
 
-func (m *sessionServiceUserHandlerTestDouble) CreateSession(ctx context.Context, user *domainuser.Users, accessToken string, refreshToken string, requestMeta domainsession.RequestMeta) (*domainsession.Session, error) {
+func (m *sessionServiceUserHandlerTestDouble) CreateSession(ctx context.Context, user *domainuser.Users, accessToken, refreshToken string, requestMeta domainsession.RequestMeta) (*domainsession.Session, error) {
 	if m.createErr != nil {
 		return nil, m.createErr
 	}
@@ -243,7 +243,7 @@ func (m *sessionServiceUserHandlerTestDouble) CreateSession(ctx context.Context,
 func (m *sessionServiceUserHandlerTestDouble) ValidateSession(ctx context.Context, token string) (*domainsession.Session, error) {
 	return &domainsession.Session{SessionID: "session-1"}, nil
 }
-func (m *sessionServiceUserHandlerTestDouble) GetUserSessions(ctx context.Context, userID string, currentSessionID string) ([]*domainsession.SessionInfo, error) {
+func (m *sessionServiceUserHandlerTestDouble) GetUserSessions(ctx context.Context, userID, currentSessionID string) ([]*domainsession.SessionInfo, error) {
 	return nil, nil
 }
 func (m *sessionServiceUserHandlerTestDouble) DestroySession(ctx context.Context, sessionID string) error {
@@ -262,7 +262,7 @@ func (m *sessionServiceUserHandlerTestDouble) DestroyAllUserSessions(ctx context
 	m.destroyedUserID = userID
 	return nil
 }
-func (m *sessionServiceUserHandlerTestDouble) DestroyOtherSessions(ctx context.Context, userID string, currentSessionID string) error {
+func (m *sessionServiceUserHandlerTestDouble) DestroyOtherSessions(ctx context.Context, userID, currentSessionID string) error {
 	return nil
 }
 func (m *sessionServiceUserHandlerTestDouble) GetSessionByToken(ctx context.Context, token string) (*domainsession.Session, error) {
@@ -277,7 +277,7 @@ func (m *sessionServiceUserHandlerTestDouble) GetSessionByRefreshToken(ctx conte
 func (m *sessionServiceUserHandlerTestDouble) GetSessionBySessionID(ctx context.Context, sessionID string) (*domainsession.Session, error) {
 	return &domainsession.Session{SessionID: sessionID}, nil
 }
-func (m *sessionServiceUserHandlerTestDouble) RotateSessionTokens(ctx context.Context, sessionID string, accessToken string, refreshToken string, expiresAt time.Time) error {
+func (m *sessionServiceUserHandlerTestDouble) RotateSessionTokens(ctx context.Context, sessionID, accessToken, refreshToken string, expiresAt time.Time) error {
 	if m.rotateErr != nil {
 		return m.rotateErr
 	}
@@ -355,7 +355,7 @@ func newUserHandlerForTest() *HandlerUser {
 		Phone: "628123456789",
 		Role:  "user",
 	}}
-	return NewUserHandler(service, nil, nil, nil, nil, nil, nil, nil)
+	return NewUserHandler(service, Dependencies{})
 }
 
 func assertUserHandlerStatus(t *testing.T, rec *httptest.ResponseRecorder, want int) {
@@ -367,7 +367,7 @@ func assertUserHandlerStatus(t *testing.T, rec *httptest.ResponseRecorder, want 
 
 func TestNewUserHandlerWiresDependencies(t *testing.T) {
 	service := &userServiceTestDouble{}
-	handler := NewUserHandler(service, nil, nil, nil, nil, nil, nil, nil)
+	handler := NewUserHandler(service, Dependencies{})
 	if handler.Service != service {
 		t.Fatal("expected service to be assigned")
 	}
@@ -663,7 +663,7 @@ func TestUserHandlerServiceErrorBranches(t *testing.T) {
 		},
 		err: errors.New("database down"),
 	}
-	handler := NewUserHandler(service, nil, nil, nil, nil, nil, nil, nil)
+	handler := NewUserHandler(service, Dependencies{})
 
 	tests := []struct {
 		name   string
@@ -722,22 +722,22 @@ func TestUserHandlerAuthErrorBranches(t *testing.T) {
 	handler.Login(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusTooManyRequests)
 
-	handler = NewUserHandler(&userServiceTestDouble{loginErr: errors.New(messages.ErrHashPassword)}, nil, nil, nil, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{loginErr: errors.New(messages.ErrHashPassword)}, Dependencies{})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/login", `{"identifier":"jane@example.com","password":"secret123"}`, nil)
 	handler.Login(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusBadRequest)
 
-	handler = NewUserHandler(&userServiceTestDouble{loginErr: gorm.ErrRecordNotFound}, nil, nil, &loginLimiterUserHandlerTestDouble{registerBlocked: true, ttl: time.Minute}, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{loginErr: gorm.ErrRecordNotFound}, Dependencies{LoginLimiter: &loginLimiterUserHandlerTestDouble{registerBlocked: true, ttl: time.Minute}})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/login", `{"identifier":"jane@example.com","password":"secret123"}`, nil)
 	handler.Login(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusTooManyRequests)
 
-	handler = NewUserHandler(&userServiceTestDouble{loginErr: errors.New("database down")}, nil, nil, &loginLimiterUserHandlerTestDouble{isBlockedErr: errors.New("redis down")}, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{loginErr: errors.New("database down")}, Dependencies{LoginLimiter: &loginLimiterUserHandlerTestDouble{isBlockedErr: errors.New("redis down")}})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/login", `{"identifier":"jane@example.com","password":"secret123"}`, nil)
 	handler.Login(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusInternalServerError)
 
-	handler = NewUserHandler(&userServiceTestDouble{googleErr: serviceuser.ErrGoogleNotConfigured}, nil, nil, nil, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{googleErr: serviceuser.ErrGoogleNotConfigured}, Dependencies{})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/google/login", `{"id_token":"token"}`, nil)
 	handler.GoogleLogin(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusServiceUnavailable)
@@ -767,7 +767,7 @@ func TestUserHandlerAuthErrorBranches(t *testing.T) {
 	handler.RefreshToken(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusInternalServerError)
 
-	handler = NewUserHandler(&userServiceTestDouble{err: gorm.ErrRecordNotFound}, &blacklistRepoUserHandlerTestDouble{}, nil, nil, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{err: gorm.ErrRecordNotFound}, Dependencies{BlacklistRepo: &blacklistRepoUserHandlerTestDouble{}})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/refresh-token", `{"refresh_token":"`+refreshToken+`"}`, nil)
 	handler.RefreshToken(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusNotFound)
@@ -896,7 +896,7 @@ func TestUserHandlerSendRegisterOTPAllowsRecordNotFoundLookups(t *testing.T) {
 	otpService := &otpServiceUserHandlerTestDouble{}
 	handler.OTPService = otpService
 
-	ctx, rec := newUserHandlerTestContext(t, http.MethodPost, "/register/otp/send", `{"email":"new@example.com","phone":"08123456789"}`, nil)
+	ctx, rec := newUserHandlerTestContext(t, http.MethodPost, "/register/otp/send", `{"email":"New@Example.COM","phone":"08123456789"}`, nil)
 	handler.SendRegisterOTP(ctx)
 
 	assertUserHandlerStatus(t, rec, http.StatusOK)
@@ -908,7 +908,7 @@ func TestUserHandlerSendRegisterOTPAllowsRecordNotFoundLookups(t *testing.T) {
 func TestUserHandlerNotFoundAndValidationErrorBranches(t *testing.T) {
 	userID := uuid.NewString()
 	scope := authscope.New(userID, "Jane Doe", "user", nil)
-	handler := NewUserHandler(&userServiceTestDouble{err: gorm.ErrRecordNotFound}, nil, nil, nil, nil, nil, nil, nil)
+	handler := NewUserHandler(&userServiceTestDouble{err: gorm.ErrRecordNotFound}, Dependencies{})
 
 	tests := []struct {
 		name   string
@@ -938,18 +938,18 @@ func TestUserHandlerNotFoundAndValidationErrorBranches(t *testing.T) {
 		})
 	}
 
-	handler = NewUserHandler(&userServiceTestDouble{err: errors.New(messages.ErrHashPassword)}, nil, nil, nil, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{err: errors.New(messages.ErrHashPassword)}, Dependencies{})
 	ctx, rec := newUserHandlerTestContext(t, http.MethodPatch, "/me/password", `{"current_password":"bad","new_password":"secret456"}`, &scope)
 	handler.ChangePassword(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusBadRequest)
 
-	handler = NewUserHandler(&userServiceTestDouble{err: errors.New("cannot impersonate superadmin users")}, nil, nil, nil, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{err: errors.New("cannot impersonate superadmin users")}, Dependencies{})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/users/"+userID+"/impersonate", "", nil)
 	ctx.Params = gin.Params{{Key: "id", Value: userID}}
 	handler.ImpersonateUser(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusForbidden)
 
-	handler = NewUserHandler(&userServiceTestDouble{err: errors.New("database down")}, nil, nil, nil, nil, nil, nil, nil)
+	handler = NewUserHandler(&userServiceTestDouble{err: errors.New("database down")}, Dependencies{})
 	impersonated := authscope.New("target-1", "Target", "member", nil)
 	impersonated.IsImpersonated = true
 	impersonated.OriginalUserID = "admin-1"
@@ -1000,7 +1000,7 @@ func TestUserHandlerEmailPasswordResetBranches(t *testing.T) {
 	handler.ResetPassword(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusOK)
 
-	handler = NewUserHandler(&userServiceTestDouble{err: gorm.ErrDuplicatedKey}, nil, nil, nil, nil, &appConfigServiceUserTestDouble{enabled: true}, nil, &resetServiceUserHandlerTestDouble{email: "jane@example.com"})
+	handler = NewUserHandler(&userServiceTestDouble{err: gorm.ErrDuplicatedKey}, Dependencies{AppConfigService: &appConfigServiceUserTestDouble{enabled: true}, ResetService: &resetServiceUserHandlerTestDouble{email: "jane@example.com"}})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/reset-password", `{"token":"reset-token","new_password":"secret456"}`, nil)
 	handler.ResetPassword(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusBadRequest)
@@ -1012,7 +1012,7 @@ func TestUserHandlerResetPasswordRevokesSessions(t *testing.T) {
 	user := domainuser.Users{Id: "user-1", Email: "jane@example.com", Role: utils.RoleMember}
 	service := &userServiceTestDouble{user: user}
 	sessionSvc := &sessionServiceUserHandlerTestDouble{}
-	handler := NewUserHandler(service, nil, sessionSvc, nil, nil, &appConfigServiceUserTestDouble{enabled: true}, nil, &resetServiceUserHandlerTestDouble{email: user.Email})
+	handler := NewUserHandler(service, Dependencies{SessionSvc: sessionSvc, AppConfigService: &appConfigServiceUserTestDouble{enabled: true}, ResetService: &resetServiceUserHandlerTestDouble{email: user.Email}})
 
 	ctx, rec := newUserHandlerTestContext(t, http.MethodPost, "/reset-password", `{"token":"reset-token","new_password":"secret456"}`, nil)
 	handler.ResetPassword(ctx)
@@ -1021,7 +1021,7 @@ func TestUserHandlerResetPasswordRevokesSessions(t *testing.T) {
 		t.Fatalf("expected email reset to revoke sessions for %q, got %q", user.Id, sessionSvc.destroyedUserID)
 	}
 
-	handler = NewUserHandler(service, nil, &sessionServiceUserHandlerTestDouble{destroyAllErr: errors.New("session revoke failed")}, nil, nil, &appConfigServiceUserTestDouble{enabled: true}, nil, &resetServiceUserHandlerTestDouble{email: user.Email})
+	handler = NewUserHandler(service, Dependencies{SessionSvc: &sessionServiceUserHandlerTestDouble{destroyAllErr: errors.New("session revoke failed")}, AppConfigService: &appConfigServiceUserTestDouble{enabled: true}, ResetService: &resetServiceUserHandlerTestDouble{email: user.Email}})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/reset-password", `{"token":"reset-token","new_password":"secret456"}`, nil)
 	handler.ResetPassword(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusInternalServerError)
@@ -1031,7 +1031,7 @@ func TestUserHandlerResetPasswordRevokesSessions(t *testing.T) {
 		t.Fatalf("generate reset token: %v", err)
 	}
 	sessionSvc = &sessionServiceUserHandlerTestDouble{}
-	handler = NewUserHandler(service, nil, sessionSvc, nil, nil, &appConfigServiceUserTestDouble{enabled: false}, nil, nil)
+	handler = NewUserHandler(service, Dependencies{SessionSvc: sessionSvc, AppConfigService: &appConfigServiceUserTestDouble{enabled: false}})
 	ctx, rec = newUserHandlerTestContext(t, http.MethodPost, "/reset-password", `{"token":"`+token+`","new_password":"secret456"}`, nil)
 	handler.ResetPassword(ctx)
 	assertUserHandlerStatus(t, rec, http.StatusOK)

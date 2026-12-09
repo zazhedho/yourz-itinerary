@@ -196,25 +196,9 @@ func (m *Middleware) PermissionMiddleware(resource, action string) gin.HandlerFu
 		targetResource := strings.TrimSpace(resource)
 		targetAction := strings.TrimSpace(action)
 
-		permissionKeys, cacheHit := permissioncache.GetUserPermissionKeys(ctx.Request.Context(), m.PermissionCache, userId)
-		if !cacheHit {
-			permissions, err := m.PermissionRepo.GetUserPermissions(ctx.Request.Context(), userId)
-			if err != nil {
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					logger.WriteLogWithContext(ctx, logger.LogLevelWarn, fmt.Sprintf("%s; User '%s' not found when loading permissions", logPrefix, userId))
-					res := response.Forbidden(logId, messages.AccessDenied)
-					ctx.AbortWithStatusJSON(http.StatusForbidden, res)
-					return
-				}
-
-				logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Failed to get user permissions: %s", logPrefix, err.Error()))
-				res := response.InternalServerError(logId)
-				ctx.AbortWithStatusJSON(http.StatusInternalServerError, res)
-				return
-			}
-
-			permissionKeys = permissionKeysFromPermissions(permissions)
-			permissioncache.SetUserPermissionKeys(ctx.Request.Context(), m.PermissionCache, userId, permissionKeys)
+		permissionKeys, ok := m.loadPermissionKeys(ctx, userId, logId, logPrefix)
+		if !ok {
+			return
 		}
 
 		dataJWT["permissions"] = permissionKeys
@@ -233,6 +217,32 @@ func (m *Middleware) PermissionMiddleware(resource, action string) gin.HandlerFu
 
 		ctx.Next()
 	}
+}
+
+func (m *Middleware) loadPermissionKeys(ctx *gin.Context, userId string, logId uuid.UUID, logPrefix string) ([]string, bool) {
+	permissionKeys, cacheHit := permissioncache.GetUserPermissionKeys(ctx.Request.Context(), m.PermissionCache, userId)
+	if cacheHit {
+		return permissionKeys, true
+	}
+
+	permissions, err := m.PermissionRepo.GetUserPermissions(ctx.Request.Context(), userId)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			logger.WriteLogWithContext(ctx, logger.LogLevelWarn, fmt.Sprintf("%s; User '%s' not found when loading permissions", logPrefix, userId))
+			res := response.Forbidden(logId, messages.AccessDenied)
+			ctx.AbortWithStatusJSON(http.StatusForbidden, res)
+			return nil, false
+		}
+
+		logger.WriteLogWithContext(ctx, logger.LogLevelError, fmt.Sprintf("%s; Failed to get user permissions: %s", logPrefix, err.Error()))
+		res := response.InternalServerError(logId)
+		ctx.AbortWithStatusJSON(http.StatusInternalServerError, res)
+		return nil, false
+	}
+
+	permissionKeys = permissionKeysFromPermissions(permissions)
+	permissioncache.SetUserPermissionKeys(ctx.Request.Context(), m.PermissionCache, userId, permissionKeys)
+	return permissionKeys, true
 }
 
 func permissionKeysFromPermissions(permissions []domainpermission.Permission) []string {

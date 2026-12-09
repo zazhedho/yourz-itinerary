@@ -28,11 +28,7 @@ func (r *repo) GetByTripAndUser(ctx context.Context, tripId, userId string) (dom
 }
 
 func (r *repo) GetActiveByTripAndUser(ctx context.Context, tripId, userId string) (domaintripmember.TripMember, error) {
-	var member domaintripmember.TripMember
-	err := r.DB.WithContext(ctx).
-		Where("trip_id = ? AND user_id = ?", tripId, userId).
-		First(&member).Error
-	return member, err
+	return r.GetByTripAndUser(ctx, tripId, userId)
 }
 
 func (r *repo) ListByTrip(ctx context.Context, tripId string) ([]domaintripmember.TripMember, error) {

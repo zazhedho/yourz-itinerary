@@ -27,7 +27,7 @@ const getStoredOTPCooldown = () => {
   const expireTime = sessionStorage.getItem('register_otp_cooldown')
   if (!expireTime) return 0
 
-  const remaining = Math.floor((parseInt(expireTime, 10) - Date.now()) / 1000)
+  const remaining = Math.floor((Number.parseInt(expireTime, 10) - Date.now()) / 1000)
   if (remaining > 0) return remaining
 
   sessionStorage.removeItem('register_otp_cooldown')
@@ -37,6 +37,188 @@ const getStoredOTPCooldown = () => {
 const storeOTPCooldown = (cooldownTime) => {
   sessionStorage.setItem('register_otp_cooldown', Date.now() + cooldownTime * 1000)
 }
+
+const RegisterDetails = ({
+  form, googleClientId, googleDisabled, onGoogleCredential, onGoogleError,
+  onChange, onBlur, showPassword, onTogglePassword, showConfirmPassword,
+  onToggleConfirmPassword, validation, t,
+}) => {
+  const strength = passwordStrength(validation)
+  const passwordMatches = form.confirm_password && form.password === form.confirm_password
+
+  return (
+    <>
+      {googleClientId && (
+        <GoogleIdentityButton
+          disabled={googleDisabled}
+          onCredential={onGoogleCredential}
+          onError={onGoogleError}
+          text="signup_with"
+        />
+      )}
+
+      <div className="auth-fields">
+        <label className="input-field-group">
+          <span>{t('auth65')}</span>
+          <input
+            maxLength={100}
+            name="name"
+            placeholder={t('auth66')}
+            value={form.name}
+            onBlur={onBlur}
+            onChange={onChange}
+            required
+          />
+        </label>
+
+        <label className="input-field-group">
+          <span>{t('auth19')}</span>
+          <input
+            autoComplete="email"
+            maxLength={254}
+            name="email"
+            placeholder={t('authPlaceholder0')}
+            type="email"
+            value={form.email}
+            onChange={onChange}
+            required
+          />
+        </label>
+
+        <label className="input-field-group">
+          <span>{t('auth67')}</span>
+          <input
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={15}
+            name="phone"
+            placeholder={t('authPlaceholder2')}
+            value={form.phone}
+            onChange={onChange}
+            required
+          />
+        </label>
+
+        <label className="input-field-group">
+          <span>{t('auth6')}</span>
+          <div className="password-field">
+            <input
+              autoComplete="new-password"
+              maxLength={64}
+              name="password"
+              placeholder={t('auth30')}
+              type={showPassword ? 'text' : 'password'}
+              value={form.password}
+              onChange={onChange}
+              required
+            />
+            <button
+              type="button"
+              className="password-toggle-btn"
+              onClick={onTogglePassword}
+              aria-label={showPassword ? t('auth9') : t('auth10')} aria-pressed={showPassword}
+
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </label>
+
+        {form.password && (
+          <div className="password-validation-card">
+            <div className="password-meter-row">
+              <div className="password-meter">
+                <span className={`password-strength-${strength}`} />
+              </div>
+              <strong>{t(['', 'auth83', 'auth83', 'auth84', 'auth85', 'auth86'][strength])}</strong>
+            </div>
+            <div className="password-requirements">
+              {passwordRequirements.map(([key]) => (
+                <span className={validation[key] ? 'valid' : ''} key={key}>
+                  {t({ minLength: 'auth78', hasLowercase: 'auth79', hasUppercase: 'auth80', hasNumber: 'auth81', hasSymbol: 'auth82' }[key])}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <label className="input-field-group">
+          <span>{t('auth31')}</span>
+          <div className="password-field">
+            <input
+              autoComplete="new-password"
+              maxLength={64}
+              name="confirm_password"
+              placeholder={t('auth33')}
+              type={showConfirmPassword ? 'text' : 'password'}
+              value={form.confirm_password}
+              onChange={onChange}
+              required
+            />
+            <button
+              type="button"
+              className="password-toggle-btn"
+              onClick={onToggleConfirmPassword}
+              aria-label={showConfirmPassword ? t('auth9') : t('auth10')} aria-pressed={showConfirmPassword}
+
+            >
+              {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </label>
+
+        {form.confirm_password && (
+          <div className={`password-match-note ${passwordMatches ? 'valid' : ''}`}>
+            {passwordMatches ? t('auth34') : t('auth35')}
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+const RegistrationOTP = ({ email, code, cooldown, onChange, onResend, onBack, t }) => (
+  <div className="otp-step-container">
+    <div className="otp-spotlight">
+      <div className="otp-icon-shell">
+        <MailCheck size={28} />
+      </div>
+      <div className="otp-copy">
+        <h3>{t('auth69')}</h3>
+        <p>{t('auth70')}</p>
+        <span>{email}</span>
+      </div>
+    </div>
+    <label className="otp-code-field">
+      <span>{t('auth71')}</span>
+      <input
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        maxLength={6}
+        name="otp_code"
+        value={code}
+        onChange={onChange}
+        placeholder={t('authPlaceholder3')}
+        required
+      />
+    </label>
+    <div className="otp-actions">
+      <button
+        type="button"
+        className={`button-secondary otp-resend-button ${cooldown > 0 ? 'cooldown' : ''}`}
+        onClick={onResend}
+        disabled={cooldown > 0}
+      >
+        <RefreshCw size={16} />
+        {cooldown > 0 ? `${t('auth93')} ${cooldown}s` : t('auth72')}
+      </button>
+      <button className="button-text" onClick={onBack} type="button">
+        <ArrowLeft size={16} />
+        {t('auth73')}
+      </button>
+    </div>
+  </div>
+)
 
 const Register = () => {
   const { t } = useT()
@@ -104,8 +286,6 @@ const Register = () => {
   }
 
   const validation = validatePassword(form.password)
-  const strength = passwordStrength(validation)
-  const passwordMatches = form.confirm_password && form.password === form.confirm_password
   const googleClientId = getGoogleClientId()
 
   const handleChange = (event) => {
@@ -152,6 +332,14 @@ const Register = () => {
     return true
   }
 
+  const requestRequiredOTP = async () => {
+    try {
+      await requestRegisterOTP()
+    } catch (err) {
+      setError(getErrorMessage(err, t('auth48')))
+    }
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
@@ -183,13 +371,8 @@ const Register = () => {
       navigate('/login', { replace: true })
     } catch (err) {
       if (!otpStep && isOTPRequiredError(err)) {
-        try {
-          await requestRegisterOTP()
-          return
-        } catch (otpErr) {
-          setError(getErrorMessage(otpErr, t('auth48')))
-          return
-        }
+        await requestRequiredOTP()
+        return
       }
       setError(getErrorMessage(err, otpEnabled && !otpStep ? t('auth48') : t('auth49')))
     } finally {
@@ -249,6 +432,9 @@ const Register = () => {
     )
   }
 
+  let submitLabel = otpStep ? 'auth75' : 'auth62'
+  if (submitting) submitLabel = otpStep ? 'auth74' : 'auth11'
+
   return (
     <main className="auth-screen-split auth-screen-register">
       <section className="auth-hero">
@@ -283,178 +469,35 @@ const Register = () => {
           <ErrorBanner message={error || authError || googleError} />
 
           {!otpStep ? (
-            <>
-              {googleClientId && (
-                <GoogleIdentityButton
-                  disabled={submitting || googleSubmitting}
-                  onCredential={handleGoogleCredential}
-                  onError={setGoogleError}
-                  text="signup_with"
-                />
-              )}
-
-              <div className="auth-fields">
-                <label className="input-field-group">
-                  <span>{t('auth65')}</span>
-                  <input
-                    maxLength={100}
-                    name="name"
-                    placeholder={t('auth66')}
-                    value={form.name}
-                    onBlur={handleBlur}
-                    onChange={handleChange}
-                    required
-                  />
-                </label>
-
-                <label className="input-field-group">
-                  <span>{t('auth19')}</span>
-                  <input
-                    autoComplete="email"
-                    maxLength={254}
-                    name="email"
-                    placeholder={t('authPlaceholder0')}
-                    type="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    required
-                  />
-                </label>
-
-                <label className="input-field-group">
-                  <span>{t('auth67')}</span>
-                  <input
-                    autoComplete="tel"
-                    inputMode="tel"
-                    maxLength={15}
-                    name="phone"
-                    placeholder={t('authPlaceholder2')}
-                    value={form.phone}
-                    onChange={handleChange}
-                    required
-                  />
-                </label>
-
-                <label className="input-field-group">
-                  <span>{t('auth6')}</span>
-                  <div className="password-field">
-                    <input
-                      autoComplete="new-password"
-                      maxLength={64}
-                      name="password"
-                      placeholder={t('auth30')}
-                      type={showPassword ? 'text' : 'password'}
-                      value={form.password}
-                      onChange={handleChange}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle-btn"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? t('auth9') : t('auth10')} aria-pressed={showPassword}
-                      
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </label>
-
-                {form.password && (
-                  <div className="password-validation-card">
-                    <div className="password-meter-row">
-                      <div className="password-meter">
-                        <span className={`password-strength-${strength}`} />
-                      </div>
-                      <strong>{t(['', 'auth83', 'auth83', 'auth84', 'auth85', 'auth86'][strength])}</strong>
-                    </div>
-                    <div className="password-requirements">
-                      {passwordRequirements.map(([key]) => (
-                        <span className={validation[key] ? 'valid' : ''} key={key}>
-                          {t({ minLength: 'auth78', hasLowercase: 'auth79', hasUppercase: 'auth80', hasNumber: 'auth81', hasSymbol: 'auth82' }[key])}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <label className="input-field-group">
-                  <span>{t('auth31')}</span>
-                  <div className="password-field">
-                    <input
-                      autoComplete="new-password"
-                      maxLength={64}
-                      name="confirm_password"
-                      placeholder={t('auth33')}
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      value={form.confirm_password}
-                      onChange={handleChange}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle-btn"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? t('auth9') : t('auth10')} aria-pressed={showConfirmPassword}
-                      
-                    >
-                      {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </label>
-
-                {form.confirm_password && (
-                  <div className={`password-match-note ${passwordMatches ? 'valid' : ''}`}>
-                    {passwordMatches ? t('auth34') : t('auth35')}
-                  </div>
-                )}
-              </div>
-            </>
+            <RegisterDetails
+              form={form}
+              googleClientId={googleClientId}
+              googleDisabled={submitting || googleSubmitting}
+              onGoogleCredential={handleGoogleCredential}
+              onGoogleError={setGoogleError}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              showPassword={showPassword}
+              onTogglePassword={() => setShowPassword(!showPassword)}
+              showConfirmPassword={showConfirmPassword}
+              onToggleConfirmPassword={() => setShowConfirmPassword(!showConfirmPassword)}
+              validation={validation}
+              t={t}
+            />
           ) : (
-            <div className="otp-step-container">
-              <div className="otp-spotlight">
-                <div className="otp-icon-shell">
-                  <MailCheck size={28} />
-                </div>
-                <div className="otp-copy">
-                  <h3>{t('auth69')}</h3>
-                  <p>{t('auth70')}</p>
-                  <span>{form.email}</span>
-                </div>
-              </div>
-              <label className="otp-code-field">
-                <span>{t('auth71')}</span>
-                <input
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  maxLength={6}
-                  name="otp_code"
-                  value={form.otp_code}
-                  onChange={handleOTPChange}
-                  placeholder={t('authPlaceholder3')}
-                  required
-                />
-              </label>
-              <div className="otp-actions">
-                <button
-                  type="button"
-                  className={`button-secondary otp-resend-button ${cooldown > 0 ? 'cooldown' : ''}`}
-                  onClick={handleResendOTP}
-                  disabled={cooldown > 0}
-                >
-                  <RefreshCw size={16} />
-                  {cooldown > 0 ? `${t('auth93')} ${cooldown}s` : t('auth72')}
-                </button>
-                <button className="button-text" onClick={handleBackToDetails} type="button">
-                  <ArrowLeft size={16} />
-                  {t('auth73')}
-                </button>
-              </div>
-            </div>
+            <RegistrationOTP
+              email={form.email}
+              code={form.otp_code}
+              cooldown={cooldown}
+              onChange={handleOTPChange}
+              onResend={handleResendOTP}
+              onBack={handleBackToDetails}
+              t={t}
+            />
           )}
 
           <button className="button-primary button-auth-submit" disabled={submitting} type="submit">
-            {submitting ? (otpStep ? t('auth74') : t('auth11')) : otpStep ? t('auth75') : t('auth62')}
+            {t(submitLabel)}
           </button>
 
           <div className="auth-footer-prompt">

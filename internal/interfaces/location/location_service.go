@@ -1,7 +1,9 @@
 package interfacelocation
 
-import "context"
-import "yourz-itinerary/internal/dto"
+import (
+	"context"
+	"yourz-itinerary/internal/dto"
+)
 
 type ServiceLocationInterface interface {
 	GetProvince(ctx context.Context) ([]dto.Location, error)

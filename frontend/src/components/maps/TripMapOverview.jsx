@@ -78,7 +78,7 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
       })
     }
 
-    syncMarkers()
+    syncMarkers().catch((error) => console.warn('Could not draw the trip markers', error))
     map.panTo(center)
 
     return () => {
@@ -91,6 +91,7 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
     }
   }, [center, isLoaded, items, map])
 
+  const fallbackMessage = loadError ? 'mapUnavailable' : 'loadingMap'
   const numbers = new Map(items.map((item, index) => [item.id, index + 1]))
   return (
     <section className="atlas">
@@ -98,7 +99,7 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
         <h2>{t('mapPins')}</h2>
         <span className="atlas-count">{items.length} {t('places')}</span>
       </header>
-      <div className="atlas-tabs" aria-label={t('filterDays')} role="group">
+      <fieldset className="atlas-tabs" aria-label={t('filterDays')}>
         <button aria-label={t('filterAll')} className={dayId === 'all' ? 'active' : ''} onClick={() => setDayId('all')} type="button">
           {t('all')}
         </button>
@@ -107,13 +108,11 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
             {t('day')} {day.day_number}
           </button>
         ))}
-      </div>
+      </fieldset>
       <div className="atlas-layout">
         <div className="atlas-map">
           <span className="washi washi--mustard" aria-hidden="true" />
-          {loadError ? (
-            <div className="atlas-fallback">{t('mapUnavailable')}</div>
-          ) : isLoaded ? (
+          {!loadError && isLoaded ? (
             <GoogleMap
               center={center}
               mapContainerStyle={mapContainerStyle}
@@ -128,7 +127,7 @@ const TripMapOverviewContent = ({ apiKey, days = [] }) => {
               zoom={items.length ? 13 : 11}
             />
           ) : (
-            <div className="atlas-fallback">{t('loadingMap')}</div>
+            <div className="atlas-fallback">{t(fallbackMessage)}</div>
           )}
         </div>
         <div className="atlas-route">

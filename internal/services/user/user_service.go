@@ -225,7 +225,7 @@ func (s *ServiceUser) LogoutUser(ctx context.Context, token string) error {
 	return nil
 }
 
-func (s *ServiceUser) ImpersonateUser(ctx context.Context, targetUserId string, logId string) (string, error) {
+func (s *ServiceUser) ImpersonateUser(ctx context.Context, targetUserId, logId string) (string, error) {
 	scope := authscope.FromContext(ctx)
 	if scope.IsImpersonated {
 		return "", errors.New("cannot start nested impersonation")
@@ -352,23 +352,9 @@ func (s *ServiceUser) Update(ctx context.Context, id string, req dto.UserUpdate)
 	}
 
 	if reqRole := strings.TrimSpace(req.Role); reqRole != "" {
-		newRoleName := utils.NormalizeKey(reqRole)
-		canAssignRole, err := serviceshared.HasPermission(ctx, s.PermissionRepo, "users", "assign_role")
-		if err != nil {
+		if err := s.assignUpdatedRole(ctx, &data, reqRole, scope.Role); err != nil {
 			return domainuser.Users{}, err
 		}
-		if !canAssignRole {
-			return domainuser.Users{}, errors.New("access denied: missing permission users:assign_role")
-		}
-		if newRoleName == utils.RoleSuperAdmin && scope.Role != utils.RoleSuperAdmin {
-			return domainuser.Users{}, errors.New("cannot assign superadmin role")
-		}
-		roleID, ok := findRoleIDByName(ctx, s.RoleRepo, newRoleName)
-		if !ok {
-			return domainuser.Users{}, errors.New("invalid role: " + newRoleName)
-		}
-		data.Role = newRoleName
-		data.RoleId = roleID
 	}
 
 	if err = s.UserRepo.Update(ctx, data); err != nil {
@@ -379,6 +365,27 @@ func (s *ServiceUser) Update(ctx context.Context, id string, req dto.UserUpdate)
 	}
 
 	return data, nil
+}
+
+func (s *ServiceUser) assignUpdatedRole(ctx context.Context, data *domainuser.Users, requestedRole, actorRole string) error {
+	newRoleName := utils.NormalizeKey(requestedRole)
+	canAssignRole, err := serviceshared.HasPermission(ctx, s.PermissionRepo, "users", "assign_role")
+	if err != nil {
+		return err
+	}
+	if !canAssignRole {
+		return errors.New("access denied: missing permission users:assign_role")
+	}
+	if newRoleName == utils.RoleSuperAdmin && actorRole != utils.RoleSuperAdmin {
+		return errors.New("cannot assign superadmin role")
+	}
+	roleID, ok := findRoleIDByName(ctx, s.RoleRepo, newRoleName)
+	if !ok {
+		return errors.New("invalid role: " + newRoleName)
+	}
+	data.Role = newRoleName
+	data.RoleId = roleID
+	return nil
 }
 
 func (s *ServiceUser) ChangePassword(ctx context.Context, id string, req dto.ChangePassword) (domainuser.Users, error) {

@@ -160,38 +160,43 @@ func (p *GoogleWeatherProvider) GetDailyForecast(ctx context.Context, latitude, 
 		if day.DisplayDate.Year != target.Year() || day.DisplayDate.Month != int(target.Month()) || day.DisplayDate.Day != target.Day() {
 			continue
 		}
-		forecast := domainweather.Forecast{
-			ForecastDate:             target.Format("2006-01-02"),
-			TimeZone:                 payload.TimeZone.ID,
-			ConditionCode:            day.Daytime.Condition.Type,
-			ConditionDescription:     day.Daytime.Condition.Description.Text,
-			IconURI:                  weatherIconURI(day.Daytime.Condition.IconBaseURI),
-			PrecipitationProbability: day.Daytime.Precipitation.Probability.Percent,
-			HumidityPercent:          day.Daytime.RelativeHumidity,
-			WindSpeedKPH:             day.Daytime.Wind.Speed.Value,
-		}
-		if day.Min.Degrees != nil {
-			forecast.MinTemperatureC = *day.Min.Degrees
-		}
-		if day.Max.Degrees != nil {
-			forecast.MaxTemperatureC = *day.Max.Degrees
-		}
-		if day.FeelsMin.Degrees != nil {
-			value := *day.FeelsMin.Degrees
-			forecast.FeelsLikeMinC = &value
-		}
-		if day.FeelsMax.Degrees != nil {
-			value := *day.FeelsMax.Degrees
-			forecast.FeelsLikeMaxC = &value
-		}
-		if strings.EqualFold(day.Daytime.Wind.Speed.Unit, "MILES_PER_HOUR") {
-			forecast.WindSpeedKPH *= 1.609344
-		}
+		forecast := mapGoogleDailyForecast(day, payload.TimeZone.ID, target)
 		logger.WriteLog(logger.LogLevelDebug, fmt.Sprintf("[GoogleWeather] latency_ms=%d status=%d outcome=available", latency, response.StatusCode))
 		return forecast, nil
 	}
 	logger.WriteLog(logger.LogLevelDebug, fmt.Sprintf("[GoogleWeather] latency_ms=%d status=%d outcome=out_of_range", latency, response.StatusCode))
 	return domainweather.Forecast{}, domainweather.ErrOutOfRange
+}
+
+func mapGoogleDailyForecast(day googleForecastDay, timeZone string, target time.Time) domainweather.Forecast {
+	forecast := domainweather.Forecast{
+		ForecastDate:             target.Format("2006-01-02"),
+		TimeZone:                 timeZone,
+		ConditionCode:            day.Daytime.Condition.Type,
+		ConditionDescription:     day.Daytime.Condition.Description.Text,
+		IconURI:                  weatherIconURI(day.Daytime.Condition.IconBaseURI),
+		PrecipitationProbability: day.Daytime.Precipitation.Probability.Percent,
+		HumidityPercent:          day.Daytime.RelativeHumidity,
+		WindSpeedKPH:             day.Daytime.Wind.Speed.Value,
+	}
+	if day.Min.Degrees != nil {
+		forecast.MinTemperatureC = *day.Min.Degrees
+	}
+	if day.Max.Degrees != nil {
+		forecast.MaxTemperatureC = *day.Max.Degrees
+	}
+	if day.FeelsMin.Degrees != nil {
+		value := *day.FeelsMin.Degrees
+		forecast.FeelsLikeMinC = &value
+	}
+	if day.FeelsMax.Degrees != nil {
+		value := *day.FeelsMax.Degrees
+		forecast.FeelsLikeMaxC = &value
+	}
+	if strings.EqualFold(day.Daytime.Wind.Speed.Unit, "MILES_PER_HOUR") {
+		forecast.WindSpeedKPH *= 1.609344
+	}
+	return forecast
 }
 
 func (p *GoogleWeatherProvider) GetHourlyForecast(ctx context.Context, latitude, longitude float64, _ time.Time) ([]domainweather.HourlyForecast, error) {

@@ -46,20 +46,25 @@ func GetBaseParams(ctx *gin.Context, defOrderBy, defOrderDirection string, defLi
 		req.OrderDirection = defOrderDirection
 	}
 
-	if req.Filters == nil {
-		req.Filters = make(map[string]interface{})
+	req.Filters = parseFilters(ctx, req.Filters)
+	return
+}
+
+func parseFilters(ctx *gin.Context, filters map[string]interface{}) map[string]interface{} {
+	if filters == nil {
+		filters = make(map[string]interface{})
 	}
-	if filters, ok := ctx.GetQueryMap("filters"); ok {
-		for k, v := range filters {
+	if queryFilters, ok := ctx.GetQueryMap("filters"); ok {
+		for k, v := range queryFilters {
 			var jsonVal interface{}
 			if err := json.Unmarshal([]byte(v), &jsonVal); err == nil {
-				req.Filters[k] = jsonVal
+				filters[k] = jsonVal
 			} else {
-				req.Filters[k] = v
+				filters[k] = v
 			}
 		}
 	}
-	return
+	return filters
 }
 
 func whitelistTransform(

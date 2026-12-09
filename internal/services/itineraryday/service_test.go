@@ -290,7 +290,7 @@ func (r *stubItineraryDayRepo) Update(_ context.Context, day domainitineraryday.
 
 func (r *stubItineraryDayRepo) Delete(_ context.Context, _ string) error { return nil }
 
-func (r *stubItineraryDayRepo) SoftDelete(_ context.Context, _ string, _ string) error {
+func (r *stubItineraryDayRepo) SoftDelete(_ context.Context, _, _ string) error {
 	return r.softDeleteErr
 }
 
@@ -335,7 +335,7 @@ func (r *stubTripRepo) Update(_ context.Context, trip domaintrip.Trip) error {
 
 func (r *stubTripRepo) Delete(_ context.Context, _ string) error { return nil }
 
-func (r *stubTripRepo) SoftDelete(_ context.Context, _ string, _ string) error { return nil }
+func (r *stubTripRepo) SoftDelete(_ context.Context, _, _ string) error { return nil }
 
 func (r *stubTripRepo) CreateTrip(_ context.Context, trip domaintrip.Trip, _ domaintripmember.TripMember, _ ...domainitineraryday.ItineraryDay) (domaintrip.Trip, error) {
 	return trip, nil
@@ -363,20 +363,19 @@ func (r *stubTripMemberRepo) GetAll(_ context.Context, _ filter.BaseParams) ([]d
 	return nil, 0, nil
 }
 
-func (r *stubTripMemberRepo) Update(_ context.Context, member domaintripmember.TripMember) error {
-	r.member = member
-	return nil
+func (r *stubTripMemberRepo) Update(ctx context.Context, member domaintripmember.TripMember) error {
+	return r.Store(ctx, member)
 }
 
 func (r *stubTripMemberRepo) Delete(_ context.Context, _ string) error { return nil }
 
-func (r *stubTripMemberRepo) SoftDelete(_ context.Context, _ string, _ string) error { return nil }
+func (r *stubTripMemberRepo) SoftDelete(_ context.Context, _, _ string) error { return nil }
 
-func (r *stubTripMemberRepo) GetByTripAndUser(_ context.Context, _ string, _ string) (domaintripmember.TripMember, error) {
+func (r *stubTripMemberRepo) GetByTripAndUser(_ context.Context, _, _ string) (domaintripmember.TripMember, error) {
 	return r.member, nil
 }
 
-func (r *stubTripMemberRepo) GetActiveByTripAndUser(_ context.Context, _ string, _ string) (domaintripmember.TripMember, error) {
+func (r *stubTripMemberRepo) GetActiveByTripAndUser(_ context.Context, _, _ string) (domaintripmember.TripMember, error) {
 	if r.activeErr != nil {
 		return domaintripmember.TripMember{}, r.activeErr
 	}

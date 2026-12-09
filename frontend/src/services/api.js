@@ -45,10 +45,10 @@ api.interceptors.response.use(
         refreshPromise = null
         localStorage.removeItem('token')
         localStorage.removeItem('refresh_token')
-        return Promise.reject(refreshError)
+        throw refreshError
       }
     }
-    return Promise.reject(error)
+    throw error
   },
 )
 
