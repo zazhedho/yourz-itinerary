@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 
 import { useAuth } from '../../hooks/useAuth'
 import { useT } from '../../i18n/useT'
+import BrandMark from './BrandMark'
 
 const AppShell = () => {
   const { user } = useAuth()
@@ -11,7 +12,7 @@ const AppShell = () => {
   return (
     <div className="app-shell">
       <div className="shell-chrome">
-        <Link className="shell-brand" to="/trips">Yourz Itinerary</Link>
+        <Link className="shell-brand" to="/trips"><BrandMark size={34} /><span>Yourz Itinerary</span></Link>
         <nav className="shell-nav" aria-label={t('primaryNavigation')}>
           <NavLink end to="/trips"><CalendarDays size={20} /><span>{t('trips')}</span></NavLink>
           <NavLink end to="/trips/new"><Plus size={22} /><span>{t('new')}</span></NavLink>

@@ -1,4 +1,4 @@
-import { Eye, EyeOff, MapPin } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import AuthJourney from '../../components/common/AuthJourney'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -11,6 +11,7 @@ import { useAuth } from '../../hooks/useAuth'
 import useRegisterStatus from '../../hooks/useRegisterStatus'
 import { sanitizeNoWhitespaceInput } from '../../utils/inputSanitizer'
 import { getGoogleClientId } from '../../utils/runtimeConfig'
+import BrandMark from '../../components/common/BrandMark'
 
 const Login = () => {
   const { t } = useT()
@@ -53,7 +54,7 @@ const Login = () => {
       <section className="auth-hero">
         <div className="auth-hero-header">
           <Link to="/login" className="auth-brand-badge">
-            <MapPin size={20} />
+            <BrandMark size={36} />
             <span>{t('auth0')}</span>
           </Link>
           <LanguageSwitch />

@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, MailCheck, MapPin, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, MailCheck, RefreshCw } from 'lucide-react'
 import AuthJourney from '../../components/common/AuthJourney'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -20,6 +20,7 @@ import {
 } from '../../utils/passwordValidation'
 import { sanitizeBlurInput, sanitizeLiveInput, sanitizeNoWhitespaceInput } from '../../utils/inputSanitizer'
 import { getGoogleClientId } from '../../utils/runtimeConfig'
+import BrandMark from '../../components/common/BrandMark'
 
 const isOTPRequiredError = (err) => getErrorMessage(err, '').toLowerCase().includes('otp_code is required')
 
@@ -440,7 +441,7 @@ const Register = () => {
       <section className="auth-hero">
         <div className="auth-hero-header">
           <Link to="/login" className="auth-brand-badge">
-            <MapPin size={20} />
+            <BrandMark size={36} />
             <span>{t('auth0')}</span>
           </Link>
           <LanguageSwitch />

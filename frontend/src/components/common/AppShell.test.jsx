@@ -49,3 +49,12 @@ describe('AppShell', () => {
     expect(screen.queryByRole('group', { name: 'Language' })).not.toBeInTheDocument()
   })
 })
+
+describe('AppShell brand', () => {
+  it('links the brand mark and name to the trips page', () => {
+    renderShell('/trips')
+    const brand = screen.getByRole('link', { name: 'Yourz Itinerary' })
+    expect(brand).toHaveAttribute('href', '/trips')
+    expect(brand.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument()
+  })
+})
