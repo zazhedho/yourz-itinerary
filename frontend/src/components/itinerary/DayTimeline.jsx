@@ -1,5 +1,5 @@
 import { MoreHorizontal, MapPin } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ItemWeather from '../weather/ItemWeather'
 import WeatherSheet from '../weather/WeatherSheet'
@@ -11,11 +11,34 @@ import ReorderList from './ReorderList'
 
 const washi = ['coral', 'mustard', 'sky', 'leaf']
 
+// Closes the open options menu on Escape (returning focus to its trigger) or a pointer press outside it.
+const useDismissMenu = (isOpen, close) => {
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const onPointerDown = (event) => {
+      if (!event.target.closest?.('.journal-menu')) close()
+    }
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      document.querySelector('.journal-menu-trigger[aria-expanded="true"]')?.focus()
+      close()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isOpen, close])
+}
+
 const DayTimeline = ({ days = [], currency = 'IDR', canEdit = true, onDeleteDay, onDeleteItem, onDayExpanded, onRetryWeather, weatherByDay = {} }) => {
   const { t, locale } = useT()
   const defaultDay = days.find((entry) => countdown(entry.date) === 0) || days.find((entry) => countdown(entry.date) > 0) || days[0]
   const [selectedId, setSelectedId] = useState(defaultDay?.id)
   const [menu, setMenu] = useState('')
+  const closeMenu = useCallback(() => setMenu(''), [])
+  useDismissMenu(menu !== '', closeMenu)
   const [orders, setOrders] = useState({})
   const [moving, setMoving] = useState(false)
   const [announcement, setAnnouncement] = useState('')
