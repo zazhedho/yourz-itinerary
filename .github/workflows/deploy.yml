@@ -1,8 +1,8 @@
-name: Deploy Yourz Itinerary
+name: Deploy Zego
 
 on:
   workflow_run:
-    workflows: ["Build Yourz Itinerary Images"]
+    workflows: ["Build Zego Images"]
     types: [completed]
     branches: [main]
   workflow_dispatch:

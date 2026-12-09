@@ -1,4 +1,4 @@
-name: Build Yourz Itinerary Images
+name: Build Zego Images
 
 on:
   push:

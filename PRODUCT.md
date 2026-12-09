@@ -10,7 +10,7 @@ web
 Primary users are flexible: any audience, not one niche. Confirmed by the owner as "fleksibel untuk semua kalangan". Trips are shared: an owner plans, editors co-edit, viewers follow. People plan on desktop and use the plan on a phone while travelling, so both are first-class (owner chose balanced). The UI is bilingual (Indonesian and English); users choose their language.
 
 ## Product Purpose
-Yourz Itinerary is a shared trip planner. A trip holds days; each day holds timed activities with a place, optional coordinates, cost estimate and notes. Members join by registered email with a role. Success: a group opens the trip and knows what happens next, and the planner can build and change the plan without friction.
+Zego is a shared trip planner. A trip holds days; each day holds timed activities with a place, optional coordinates, cost estimate and notes. Members join by registered email with a role. Success: a group opens the trip and knows what happens next, and the planner can build and change the plan without friction.
 
 ## Positioning
 Not yet defined. Left open on purpose; do not invent a differentiator or comparison claim.
@@ -29,7 +29,7 @@ Not yet defined. Left open on purpose; do not invent a differentiator or compari
 - Undecided: offline strategy, invite-by-link design, per-person cost split.
 
 ## Brand Commitments
-Name "Yourz Itinerary" and the current favicon. No other binding brand assets or voice rules were stated. Existing login hero (green, amber, route line) is incumbent evidence, not a commitment.
+Name "Zego" and the current favicon. No other binding brand assets or voice rules were stated. Existing login hero (green, amber, route line) is incumbent evidence, not a commitment.
 
 ## Evidence on Hand
 - Source: `frontend/` (React 19, Vite 8, react-leaflet, Google Maps API, lucide-react), tests in `frontend/src/**/*.test.*`.

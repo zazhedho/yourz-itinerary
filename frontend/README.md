@@ -1,6 +1,6 @@
-# 🎫 Yourz Itinerary Frontend
+# 🎫 Zego Frontend
 
-React 19 + Vite app for the [Yourz Itinerary](../README.md) API. Bilingual (Indonesian / English), mobile-first, with a field-journal design system (self-hosted fonts in `public/fonts`).
+React 19 + Vite app for the [Zego](../README.md) API. Bilingual (Indonesian / English), mobile-first, with a field-journal design system (self-hosted fonts in `public/fonts`).
 
 ## Quick start
 
