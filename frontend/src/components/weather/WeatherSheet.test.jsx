@@ -1,5 +1,5 @@
 import id from '../../i18n/id'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -25,7 +25,10 @@ describe('WeatherSheet', () => {
   it('renders weather details with dialog semantics', () => {
     render(<WeatherSheet onClose={vi.fn()} weather={weather} />)
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const dialog = screen.getByRole('dialog', { name: 'Prakiraan cuaca' })
+    expect(dialog.tagName).toBe('DIALOG')
+    expect(dialog).toHaveAttribute('open')
+    expect(dialog).toContainElement(document.activeElement)
     expect(screen.getByRole('heading', { name: 'Prakiraan cuaca' })).toBeInTheDocument()
     expect(screen.getByText('24–32°C')).toBeInTheDocument()
     expect(screen.getByText('Peluang hujan 40%')).toBeInTheDocument()
@@ -36,16 +39,24 @@ describe('WeatherSheet', () => {
     expect(screen.getByText('Google Maps')).toHaveAttribute('translate', 'no')
   })
 
-  it('closes on Escape and returns focus to opener', async () => {
+  it.each(['cancel', 'backdrop'])('dismisses via %s and restores focus', async (reason) => {
     const user = userEvent.setup()
     const onClose = vi.fn()
     const opener = document.createElement('button')
     document.body.appendChild(opener)
     opener.focus()
-    render(<WeatherSheet onClose={onClose} returnFocus={opener} weather={weather} />)
+    const { rerender } = render(<WeatherSheet onClose={onClose} returnFocus={opener} weather={weather} />)
+    const dialog = screen.getByRole('dialog')
 
-    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('heading', { name: 'Prakiraan cuaca' }))
+    expect(onClose).not.toHaveBeenCalled()
+    if (reason === 'cancel') fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    else await user.click(dialog.querySelector('.modal-backdrop-button'))
+
     expect(onClose).toHaveBeenCalledOnce()
+    rerender(<WeatherSheet onClose={onClose} returnFocus={opener} weather={null} />)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
     opener.remove()
   })
 

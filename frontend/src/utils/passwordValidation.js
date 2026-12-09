@@ -2,7 +2,7 @@ export const validatePassword = (value = '') => ({
   minLength: value.length >= 8,
   hasLowercase: /[a-z]/.test(value),
   hasUppercase: /[A-Z]/.test(value),
-  hasNumber: /[0-9]/.test(value),
+  hasNumber: /\d/.test(value),
   hasSymbol: /[^a-zA-Z0-9]/.test(value),
 })
 

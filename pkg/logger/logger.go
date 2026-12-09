@@ -209,49 +209,8 @@ func (h *stringHandler) Enabled(_ context.Context, level slog.Level) bool {
 }
 
 func (h *stringHandler) Handle(_ context.Context, record slog.Record) error {
-	fields := map[string]string{}
-	addAttr := func(attr slog.Attr) {
-		if attr.Key == "" {
-			return
-		}
-		key := attr.Key
-		val := attr.Value
-		if val.Kind() == slog.KindAny {
-			if lv, ok := val.Any().(slog.LogValuer); ok {
-				val = lv.LogValue()
-			}
-		}
-		if len(h.groups) > 0 {
-			key = strings.Join(h.groups, ".") + "." + key
-		}
-		switch val.Kind() {
-		case slog.KindString:
-			fields[key] = val.String()
-		default:
-			fields[key] = fmt.Sprint(val.Any())
-		}
-	}
-
-	for _, attr := range h.attrs {
-		addAttr(attr)
-	}
-	record.Attrs(func(attr slog.Attr) bool {
-		addAttr(attr)
-		return true
-	})
-
-	level := strings.ToUpper(record.Level.String())
-	prefix := fmt.Sprintf("[%s][%s][%s]", fields["server_ip"], fields["node"], level)
-	if logID := fields["log_id"]; logID != "" {
-		prefix += fmt.Sprintf("[%s]", logID)
-	}
-	if userID := fields["user_id"]; userID != "" {
-		prefix += fmt.Sprintf("[%s]", userID)
-	}
-	if sourceFile := fields["source_file"]; sourceFile != "" {
-		prefix += fmt.Sprintf("[%s:%s]", sourceFile, fields["source_line"])
-	}
-
+	fields := h.recordFields(record)
+	prefix := stringLogPrefix(fields, record.Level)
 	ts := record.Time
 	if ts.IsZero() {
 		ts = time.Now()
@@ -262,6 +221,54 @@ func (h *stringHandler) Handle(_ context.Context, record slog.Record) error {
 	_, err := io.WriteString(h.writer, line)
 	h.mu.Unlock()
 	return err
+}
+
+func (h *stringHandler) recordFields(record slog.Record) map[string]string {
+	fields := map[string]string{}
+	for _, attr := range h.attrs {
+		h.addAttribute(fields, attr)
+	}
+	record.Attrs(func(attr slog.Attr) bool {
+		h.addAttribute(fields, attr)
+		return true
+	})
+	return fields
+}
+
+func (h *stringHandler) addAttribute(fields map[string]string, attr slog.Attr) {
+	if attr.Key == "" {
+		return
+	}
+	key := attr.Key
+	val := attr.Value
+	if val.Kind() == slog.KindAny {
+		if lv, ok := val.Any().(slog.LogValuer); ok {
+			val = lv.LogValue()
+		}
+	}
+	if len(h.groups) > 0 {
+		key = strings.Join(h.groups, ".") + "." + key
+	}
+	switch val.Kind() {
+	case slog.KindString:
+		fields[key] = val.String()
+	default:
+		fields[key] = fmt.Sprint(val.Any())
+	}
+}
+
+func stringLogPrefix(fields map[string]string, recordLevel slog.Level) string {
+	prefix := fmt.Sprintf("[%s][%s][%s]", fields["server_ip"], fields["node"], strings.ToUpper(recordLevel.String()))
+	if logID := fields["log_id"]; logID != "" {
+		prefix += fmt.Sprintf("[%s]", logID)
+	}
+	if userID := fields["user_id"]; userID != "" {
+		prefix += fmt.Sprintf("[%s]", userID)
+	}
+	if sourceFile := fields["source_file"]; sourceFile != "" {
+		prefix += fmt.Sprintf("[%s:%s]", sourceFile, fields["source_line"])
+	}
+	return prefix
 }
 
 func (h *stringHandler) WithAttrs(attrs []slog.Attr) slog.Handler {

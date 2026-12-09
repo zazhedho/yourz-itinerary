@@ -236,7 +236,30 @@ func TestLocationServiceReadMethodsFallbackToLocationServiceWhenRepositoryEmpty(
 		city:     domainlocation.City{Code: "1671", ProvinceCode: "16", Name: "Palembang"},
 		district: domainlocation.District{Code: "167101", CityCode: "1671", Name: "Ilir Timur I"},
 	}
-	svc := &LocationService{
+	svc := locationFallbackService(t, repo)
+	ctx := context.Background()
+
+	provinces, err := svc.GetProvince(ctx)
+	if err != nil || len(provinces) != 1 || provinces[0].Code != "16" {
+		t.Fatalf("province fallback failed: rows=%+v err=%v", provinces, err)
+	}
+	cities, err := svc.GetCity(ctx, "16")
+	if err != nil || len(cities) != 1 || cities[0].Code != "1671" {
+		t.Fatalf("city fallback failed: rows=%+v err=%v", cities, err)
+	}
+	districts, err := svc.GetDistrict(ctx, "1671")
+	if err != nil || len(districts) != 1 || districts[0].Code != "167101" {
+		t.Fatalf("district fallback failed: rows=%+v err=%v", districts, err)
+	}
+	villages, err := svc.GetVillage(ctx, "167101")
+	if err != nil || len(villages) != 1 || villages[0].Code != "1671011001" {
+		t.Fatalf("village fallback failed: rows=%+v err=%v", villages, err)
+	}
+}
+
+func locationFallbackService(t *testing.T, repo *locationRepoTestDouble) *LocationService {
+	t.Helper()
+	return &LocationService{
 		Repo: repo,
 		HTTPClient: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			body := `{}`
@@ -261,24 +284,6 @@ func TestLocationServiceReadMethodsFallbackToLocationServiceWhenRepositoryEmpty(
 			}
 			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
 		})},
-	}
-	ctx := context.Background()
-
-	provinces, err := svc.GetProvince(ctx)
-	if err != nil || len(provinces) != 1 || provinces[0].Code != "16" {
-		t.Fatalf("province fallback failed: rows=%+v err=%v", provinces, err)
-	}
-	cities, err := svc.GetCity(ctx, "16")
-	if err != nil || len(cities) != 1 || cities[0].Code != "1671" {
-		t.Fatalf("city fallback failed: rows=%+v err=%v", cities, err)
-	}
-	districts, err := svc.GetDistrict(ctx, "1671")
-	if err != nil || len(districts) != 1 || districts[0].Code != "167101" {
-		t.Fatalf("district fallback failed: rows=%+v err=%v", districts, err)
-	}
-	villages, err := svc.GetVillage(ctx, "167101")
-	if err != nil || len(villages) != 1 || villages[0].Code != "1671011001" {
-		t.Fatalf("village fallback failed: rows=%+v err=%v", villages, err)
 	}
 }
 
@@ -455,7 +460,57 @@ func TestFetchLocationMapHandlesHTTPResponses(t *testing.T) {
 
 func TestLocationFetchScopedLevelsAndSyncAll(t *testing.T) {
 	repo := &locationRepoTestDouble{}
-	svc := &LocationService{
+	svc := scopedLocationService(t, repo)
+	ctx := context.Background()
+	assertScopedLocationFetches(t, svc, ctx)
+	assertLocationSyncAll(t, svc, repo, ctx)
+}
+
+func assertScopedLocationFetches(t *testing.T, svc *LocationService, ctx context.Context) {
+	t.Helper()
+	cities, err := svc.fetchCities(ctx, "2026", "31")
+	if err != nil || len(cities) != 1 || cities[0].Code != "3171" {
+		t.Fatalf("fetch cities: cities=%+v err=%v", cities, err)
+	}
+	districts, err := svc.fetchDistricts(ctx, "2026", "31", "3171")
+	if err != nil || len(districts) != 1 || districts[0].Code != "317101" {
+		t.Fatalf("fetch districts: districts=%+v err=%v", districts, err)
+	}
+	villages, err := svc.fetchVillages(ctx, "2026", "31", "3171", "317101")
+	if err != nil || len(villages) != 1 || villages[0].Code != "31710101" {
+		t.Fatalf("fetch villages: villages=%+v err=%v", villages, err)
+	}
+}
+
+func assertLocationSyncAll(t *testing.T, svc *LocationService, repo *locationRepoTestDouble, ctx context.Context) {
+	t.Helper()
+	var updates []syncProgress
+	result, err := svc.sync(ctx, dto.SyncLocationRequest{Level: "all", Year: "2026"}, func(progress syncProgress) {
+		updates = append(updates, progress)
+	})
+	if err != nil {
+		t.Fatalf("sync all: %v", err)
+	}
+	if result.ProvinceCount != 1 || result.CityCount != 1 || result.DistrictCount != 1 || result.VillageCount != 1 {
+		t.Fatalf("unexpected sync result: %+v", result)
+	}
+	wantUpdates := []syncProgress{
+		{Message: "Fetching provinces"},
+		{Message: "Provinces synced", ProvinceCount: 1},
+		{Message: "Processed province 1/1: DKI Jakarta", ProvinceCount: 1, CityCount: 1},
+		{Message: "Processed city 1/1 in province DKI Jakarta", ProvinceCount: 1, CityCount: 1, DistrictCount: 1, VillageCount: 1},
+	}
+	if !reflect.DeepEqual(updates, wantUpdates) {
+		t.Fatalf("sync progress = %+v, want %+v", updates, wantUpdates)
+	}
+	if repo.upsertProvinceCount != 1 || repo.upsertCityCount != 1 || repo.upsertDistrictCount != 1 || repo.upsertVillageCount != 1 {
+		t.Fatalf("expected all upserts, repo=%+v", repo)
+	}
+}
+
+func scopedLocationService(t *testing.T, repo *locationRepoTestDouble) *LocationService {
+	t.Helper()
+	return &LocationService{
 		Repo: repo,
 		HTTPClient: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			body := `{}`
@@ -481,43 +536,8 @@ func TestLocationFetchScopedLevelsAndSyncAll(t *testing.T) {
 				}
 				body = `{"log_id":"test","code":200,"status":true,"message":"Success","data":[{"code":"01","full_code":"31.71.01.0001","name":"Tebet Barat","level":"village","parent_code":"31.71.01"}]}`
 			}
-			return &http.Response{
-				StatusCode: http.StatusOK,
-				Body:       io.NopCloser(strings.NewReader(body)),
-				Header:     make(http.Header),
-			}, nil
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
 		})},
-	}
-	ctx := context.Background()
-
-	cities, err := svc.fetchCities(ctx, "2026", "31")
-	if err != nil || len(cities) != 1 || cities[0].Code != "3171" {
-		t.Fatalf("fetch cities: cities=%+v err=%v", cities, err)
-	}
-	districts, err := svc.fetchDistricts(ctx, "2026", "31", "3171")
-	if err != nil || len(districts) != 1 || districts[0].Code != "317101" {
-		t.Fatalf("fetch districts: districts=%+v err=%v", districts, err)
-	}
-	villages, err := svc.fetchVillages(ctx, "2026", "31", "3171", "317101")
-	if err != nil || len(villages) != 1 || villages[0].Code != "31710101" {
-		t.Fatalf("fetch villages: villages=%+v err=%v", villages, err)
-	}
-
-	var progressCalls int
-	result, err := svc.sync(ctx, dto.SyncLocationRequest{Level: "all", Year: "2026"}, func(progress syncProgress) {
-		progressCalls++
-	})
-	if err != nil {
-		t.Fatalf("sync all: %v", err)
-	}
-	if result.ProvinceCount != 1 || result.CityCount != 1 || result.DistrictCount != 1 || result.VillageCount != 1 {
-		t.Fatalf("unexpected sync result: %+v", result)
-	}
-	if progressCalls == 0 {
-		t.Fatal("expected progress callbacks")
-	}
-	if repo.upsertProvinceCount != 1 || repo.upsertCityCount != 1 || repo.upsertDistrictCount != 1 || repo.upsertVillageCount != 1 {
-		t.Fatalf("expected all upserts, repo=%+v", repo)
 	}
 }
 

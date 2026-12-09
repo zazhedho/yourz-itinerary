@@ -62,7 +62,10 @@ func (r *repo) GetUserMenus(ctx context.Context, userId string) (ret []domainmen
 	if user.RoleId == nil || *user.RoleId == "" {
 		return []domainmenu.MenuItem{}, nil
 	}
+	return r.getMenusForRole(ctx, *user.RoleId)
+}
 
+func (r *repo) getMenusForRole(ctx context.Context, roleID string) (ret []domainmenu.MenuItem, err error) {
 	query := `
 		SELECT DISTINCT m.*
 		FROM menu_items m
@@ -74,54 +77,74 @@ func (r *repo) GetUserMenus(ctx context.Context, userId string) (ret []domainmen
 		  AND p.deleted_at IS NULL
 		ORDER BY m.order_index ASC
 	`
-	if err = r.DB.WithContext(ctx).Raw(query, *user.RoleId).Scan(&ret).Error; err != nil {
+	if err = r.DB.WithContext(ctx).Raw(query, roleID).Scan(&ret).Error; err != nil {
 		return nil, err
 	}
 
-	menuByID := make(map[string]domainmenu.MenuItem, len(ret))
-	pendingParentIDs := make([]string, 0)
-	for _, menu := range ret {
-		menuByID[menu.Id] = menu
-		if menu.ParentId != nil && *menu.ParentId != "" {
-			if _, exists := menuByID[*menu.ParentId]; !exists {
-				pendingParentIDs = append(pendingParentIDs, *menu.ParentId)
-			}
-		}
+	ret, err = r.appendActiveParents(ctx, ret)
+	if err != nil {
+		return nil, err
 	}
-
-	for len(pendingParentIDs) > 0 {
-		var parentMenus []domainmenu.MenuItem
-		if err = r.DB.WithContext(ctx).
-			Where("id IN ? AND is_active = ? AND deleted_at IS NULL", pendingParentIDs, true).
-			Find(&parentMenus).Error; err != nil {
-			return nil, err
-		}
-
-		nextParentIDs := make([]string, 0)
-		for _, menu := range parentMenus {
-			if _, exists := menuByID[menu.Id]; exists {
-				continue
-			}
-
-			menuByID[menu.Id] = menu
-			ret = append(ret, menu)
-
-			if menu.ParentId != nil && *menu.ParentId != "" {
-				if _, exists := menuByID[*menu.ParentId]; !exists {
-					nextParentIDs = append(nextParentIDs, *menu.ParentId)
-				}
-			}
-		}
-
-		pendingParentIDs = nextParentIDs
-	}
-
 	sort.SliceStable(ret, func(i, j int) bool {
 		if ret[i].OrderIndex == ret[j].OrderIndex {
 			return ret[i].DisplayName < ret[j].DisplayName
 		}
 		return ret[i].OrderIndex < ret[j].OrderIndex
 	})
+	return ret, nil
+}
+
+func (r *repo) appendActiveParents(ctx context.Context, ret []domainmenu.MenuItem) ([]domainmenu.MenuItem, error) {
+	menuByID := make(map[string]domainmenu.MenuItem, len(ret))
+	pendingParentIDs := make([]string, 0)
+	for _, menu := range ret {
+		menuByID[menu.Id] = menu
+		if parentID, missing := missingMenuParentID(menu, menuByID); missing {
+			pendingParentIDs = append(pendingParentIDs, parentID)
+		}
+	}
+
+	for len(pendingParentIDs) > 0 {
+		parentMenus, err := r.activeMenusByIDs(ctx, pendingParentIDs)
+		if err != nil {
+			return nil, err
+		}
+		ret, pendingParentIDs = appendMenusAndParents(ret, parentMenus, menuByID)
+	}
 
 	return ret, nil
+}
+
+func (r *repo) activeMenusByIDs(ctx context.Context, ids []string) ([]domainmenu.MenuItem, error) {
+	var menus []domainmenu.MenuItem
+	err := r.DB.WithContext(ctx).
+		Where("id IN ? AND is_active = ? AND deleted_at IS NULL", ids, true).
+		Find(&menus).Error
+	return menus, err
+}
+
+func appendMenusAndParents(ret, parentMenus []domainmenu.MenuItem, menuByID map[string]domainmenu.MenuItem) ([]domainmenu.MenuItem, []string) {
+	nextParentIDs := make([]string, 0)
+	for _, menu := range parentMenus {
+		if _, exists := menuByID[menu.Id]; exists {
+			continue
+		}
+
+		menuByID[menu.Id] = menu
+		ret = append(ret, menu)
+
+		if parentID, missing := missingMenuParentID(menu, menuByID); missing {
+			nextParentIDs = append(nextParentIDs, parentID)
+		}
+	}
+	return ret, nextParentIDs
+}
+
+func missingMenuParentID(menu domainmenu.MenuItem, menuByID map[string]domainmenu.MenuItem) (string, bool) {
+	if menu.ParentId == nil || *menu.ParentId == "" {
+		return "", false
+	}
+	parentID := *menu.ParentId
+	_, exists := menuByID[parentID]
+	return parentID, !exists
 }

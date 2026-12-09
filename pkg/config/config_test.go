@@ -62,6 +62,19 @@ func TestGetAppConfUsesCachedConsulConfig(t *testing.T) {
 	}
 }
 
+func TestReadCachedAppConfigFallsBackForInvalidJSON(t *testing.T) {
+	client, mock := redismock.NewClientMock()
+	mock.ExpectGet("cache:config:app").SetVal("{")
+
+	got, loadRemote := readCachedAppConfig(client, make(map[string]string))
+	if !loadRemote || len(got) != 0 {
+		t.Fatalf("expected invalid cache to request remote config, got config=%v loadRemote=%t", got, loadRemote)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("redis expectations: %v", err)
+	}
+}
+
 func TestLoadOTPConfigPrefersDurationStrings(t *testing.T) {
 	t.Setenv("OTP_TTL_SECONDS", "300")
 	t.Setenv("OTP_TTL", "7m")

@@ -14,11 +14,11 @@ Host nginx terminates TLS and proxies to those ports (`deploy/nginx-zego.conf`).
 1. **DNS** (Cloudflare): `A zego` and `A api-zego` → the VPS IP.
 2. **Certificate**: `sudo certbot certonly --webroot -w /var/www/letsencrypt -d zego.imyourz.com -d api-zego.imyourz.com`.
 3. **nginx**: install `deploy/nginx-zego.conf` as `/etc/nginx/sites-available/zego`, symlink to `sites-enabled`, `sudo nginx -t && sudo systemctl reload nginx`.
-4. **Database**: create a role and database for this app on the host Postgres, and add a `pg_hba.conf` rule for the compose subnet (`172.23.0.0/16`, pinned in `compose.yaml`; check it is unused with `docker network ls`).
+4. **Database and firewall**: create a role and database for this app on the host Postgres, add a `pg_hba.conf` rule (`hostssl`) for the compose subnet (`172.23.0.0/16`, pinned in `compose.yaml`; check it is unused with `docker network ls`), a Redis ACL user using DB 1, and UFW rules letting that subnet reach `172.17.0.1` on ports 5432 and 6379 (without them the backend hangs on startup).
 5. **Runtime env**: create `/opt/apps/yourz-itinerary/.env` (mode 600, root). Start from `.env.example`, and set at least:
    - `APP_ENV=production`, `PORT=8080`, `DB_HOST=host.docker.internal`, `REDIS_HOST=host.docker.internal`, `RUN_MIGRATION=true`, fresh `JWT_KEY`, `OTP_SECRET`, `RESET_SECRET`
    - `RESET_URL_TEMPLATE=https://zego.imyourz.com/reset-password?token={token}`
-   - Frontend runtime values used by `compose.yaml`: `FRONTEND_API_URL=https://api-zego.imyourz.com/api`, `FRONTEND_GOOGLE_CLIENT_ID`, `FRONTEND_GOOGLE_MAPS_API_KEY`, `FRONTEND_GOOGLE_MAPS_MAP_ID`
+   - Frontend runtime values used by `compose.yaml`: `FRONTEND_API_URL=https://api-zego.imyourz.com/api`, `FRONTEND_GOOGLE_CLIENT_ID`, `FRONTEND_GOOGLE_MAPS_API_KEY`, `FRONTEND_GOOGLE_MAPS_MAP_ID`, `FRONTEND_UNSPLASH_ACCESS_KEY`
 6. **GHCR pull**: the images are `ghcr.io/zazhedho/yourz-itinerary-{backend,frontend}`; make them public or run `docker login ghcr.io` as root on the VPS.
 
 ## GitHub setup

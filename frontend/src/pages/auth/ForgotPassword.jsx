@@ -99,7 +99,7 @@ const ForgotPassword = () => {
           </div>
 
           <button className="button-primary button-auth-submit" disabled={submitting || cooldown > 0} type="submit">
-            {submitting ? t('auth21') : cooldown > 0 ? `${t('auth92')} ${cooldown}s` : t('auth20')}
+            {submitting ? t('auth21') : (cooldown > 0 && `${t('auth92')} ${cooldown}s`) || t('auth20')}
           </button>
 
           <div className="auth-footer-prompt">

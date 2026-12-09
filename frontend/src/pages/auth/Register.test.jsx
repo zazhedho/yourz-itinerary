@@ -153,6 +153,26 @@ describe('Register', () => {
     expect(screen.queryByRole('button', { name: /^google$/i })).not.toBeInTheDocument()
   })
 
+  it('reports failed OTP recovery while keeping the registration details', async () => {
+    authService.getRegisterStatus.mockResolvedValue({ data: { data: { enabled: true, otp_enabled: false } } })
+    authService.register.mockRejectedValue({
+      response: { data: { error: { message: 'otp_code is required' } } },
+    })
+    authService.sendRegisterOTP.mockRejectedValue(new Error('offline'))
+    sessionStorage.setItem('register_form', JSON.stringify({
+      name: 'Zaqi', email: 'zaqi@example.com', phone: '628123456789',
+      password: 'Password123!', confirm_password: 'Password123!', otp_code: '',
+    }))
+    const user = userEvent.setup()
+    renderRegister()
+
+    await user.click(await screen.findByRole('button', { name: /^daftar$/i }))
+    expect(await screen.findByText('Gagal mengirim OTP')).toBeVisible()
+    expect(screen.getByLabelText(/nama/i)).toHaveValue('Zaqi')
+    expect(screen.queryByLabelText(/kode otp/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^daftar$/i })).toBeEnabled()
+  })
+
   it('moves to OTP step when backend requires otp_code despite stale status', async () => {
     const user = userEvent.setup()
     authService.getRegisterStatus.mockResolvedValue({
