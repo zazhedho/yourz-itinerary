@@ -115,7 +115,7 @@ func buildOTPMessage(from, to, subject, appName, code string, ttl time.Duration)
 
 	safeAppName := html.EscapeString(appName)
 	textBody := fmt.Sprintf("Your registration verification code is: %s\nThis code expires in %d minutes.\nIf you did not register, ignore this email.\n", code, minutes)
-	htmlBody := fmt.Sprintf(`<p>Hello,</p><p>Use this code to complete your %s registration:</p><h1 style="letter-spacing:6px">%s</h1><p>This code expires in %d minutes.</p><p>If you did not register, ignore this email.</p>`, safeAppName, html.EscapeString(code), minutes)
+	htmlBody := emailLayout(appName, fmt.Sprintf(`<p>Hello,</p><p>Use this code to complete your %s registration:</p><p style="margin:8px 0;font-size:32px;font-weight:bold;letter-spacing:6px;color:%s">%s</p><p>This code expires in %d minutes.</p><p style="font-size:13px;color:%s">If you did not register, ignore this email.</p>`, safeAppName, colorPrimary, html.EscapeString(code), minutes, colorMuted))
 	return buildMultipartMessage(from, to, subject, textBody, htmlBody)
 }
 
@@ -130,12 +130,12 @@ func buildPasswordResetMessage(from, to, subject, appName, token, resetURL strin
 	actionHTML := fmt.Sprintf(`<p>Use this reset token:</p><p style="word-break:break-all">%s</p>`, html.EscapeString(token))
 	if strings.TrimSpace(resetURL) != "" {
 		textBody += fmt.Sprintf("Reset link: %s\n", resetURL)
-		actionHTML = fmt.Sprintf(`<p><a href="%s">Reset Password</a></p><p>If the link does not work, copy this URL:<br><span style="word-break:break-all">%s</span></p>`, html.EscapeString(resetURL), html.EscapeString(resetURL))
+		actionHTML = emailButton("Reset Password", resetURL)
 	} else {
 		textBody += fmt.Sprintf("Reset token: %s\n", token)
 	}
 	textBody += fmt.Sprintf("This request expires in %d minutes.\nIf you did not request this, ignore this email.\n", minutes)
-	htmlBody := fmt.Sprintf(`<p>We received a password reset request for %s.</p>%s<p>This request expires in %d minutes.</p><p>If you did not request this, ignore this email.</p>`, safeAppName, actionHTML, minutes)
+	htmlBody := emailLayout(appName, fmt.Sprintf(`<p>We received a password reset request for %s.</p>%s<p>This request expires in %d minutes.</p><p style="font-size:13px;color:%s">If you did not request this, ignore this email.</p>`, safeAppName, actionHTML, minutes, colorMuted))
 	return buildMultipartMessage(from, to, subject, textBody, htmlBody)
 }
 
@@ -153,9 +153,14 @@ func buildTripInvitationMessage(from, to, subject, appName string, invitation in
 	expiry := fmt.Sprintf("This invitation expires in %d hours.", int(invitation.ttl.Hours()))
 	const ignoreNote = "If you did not expect this invitation, ignore this email."
 	textBody := fmt.Sprintf("%s\nAccept invitation: %s\n%s\n%s\n", intro, flattenBody(invitation.acceptURL), expiry, ignoreNote)
-	safeURL := html.EscapeString(invitation.acceptURL)
-	htmlBody := fmt.Sprintf(`<p>%s</p><p><a href="%s">Accept invitation</a></p><p>If the link does not work, copy this URL:<br><span style="word-break:break-all">%s</span></p><p>%s</p><p>%s</p>`,
-		html.EscapeString(intro), safeURL, safeURL, expiry, ignoreNote)
+	details := emailDetails([][2]string{
+		{"Trip", flattenBody(invitation.tripTitle)},
+		{"Invited by", flattenBody(invitation.inviterName)},
+		{"Role", flattenBody(invitation.role)},
+		{"Valid for", fmt.Sprintf("%d hours", int(invitation.ttl.Hours()))},
+	})
+	htmlBody := emailLayout(appName, fmt.Sprintf(`<p>%s</p>%s%s<p>%s</p><p style="font-size:13px;color:%s">%s</p>`,
+		html.EscapeString(intro), details, emailButton("Accept invitation", invitation.acceptURL), expiry, colorMuted, ignoreNote))
 	return buildMultipartMessage(stripHeaderBreaks(from), stripHeaderBreaks(to), stripHeaderBreaks(subject), textBody, htmlBody)
 }
 
