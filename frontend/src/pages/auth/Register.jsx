@@ -20,7 +20,7 @@ import {
 } from '../../utils/passwordValidation'
 import { sanitizeBlurInput, sanitizeLiveInput, sanitizeNoWhitespaceInput } from '../../utils/inputSanitizer'
 import { getGoogleClientId } from '../../utils/runtimeConfig'
-import BrandMark from '../../components/common/BrandMark'
+import AuthHeroHeader from '../../components/common/AuthHeroHeader'
 
 const isOTPRequiredError = (err) => getErrorMessage(err, '').toLowerCase().includes('otp_code is required')
 
@@ -439,13 +439,7 @@ const Register = () => {
   return (
     <main className="auth-screen-split auth-screen-register">
       <section className="auth-hero">
-        <div className="auth-hero-header">
-          <Link to="/login" className="auth-brand-badge">
-            <BrandMark size={36} />
-            <span>{t('auth0')}</span>
-          </Link>
-          <LanguageSwitch />
-        </div>
+        <AuthHeroHeader />
 
         <div className="auth-hero-body">
           <h1>{otpStep ? t('auth58') : t('auth59')}</h1>

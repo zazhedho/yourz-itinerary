@@ -4,14 +4,13 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useT } from '../../i18n/useT'
-import LanguageSwitch from '../../components/common/LanguageSwitch'
 import ErrorBanner from '../../components/common/ErrorBanner'
 import GoogleIdentityButton from '../../components/common/GoogleIdentityButton'
 import { useAuth } from '../../hooks/useAuth'
 import useRegisterStatus from '../../hooks/useRegisterStatus'
 import { sanitizeNoWhitespaceInput } from '../../utils/inputSanitizer'
 import { getGoogleClientId } from '../../utils/runtimeConfig'
-import BrandMark from '../../components/common/BrandMark'
+import AuthHeroHeader from '../../components/common/AuthHeroHeader'
 
 const Login = () => {
   const { t } = useT()
@@ -52,13 +51,7 @@ const Login = () => {
   return (
     <main className="auth-screen-split auth-screen-login">
       <section className="auth-hero">
-        <div className="auth-hero-header">
-          <Link to="/login" className="auth-brand-badge">
-            <BrandMark size={36} />
-            <span>{t('auth0')}</span>
-          </Link>
-          <LanguageSwitch />
-        </div>
+        <AuthHeroHeader />
 
         <div className="auth-hero-body">
           <h1>{t('auth2')}</h1>

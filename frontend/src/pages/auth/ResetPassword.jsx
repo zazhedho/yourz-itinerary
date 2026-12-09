@@ -4,9 +4,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 
 import { useT } from '../../i18n/useT'
-import LanguageSwitch from '../../components/common/LanguageSwitch'
 import ErrorBanner from '../../components/common/ErrorBanner'
-import BrandMark from '../../components/common/BrandMark'
+import AuthHeroHeader from '../../components/common/AuthHeroHeader'
 import { getErrorMessage } from '../../services/api'
 import authService from '../../services/authService'
 import {
@@ -61,13 +60,7 @@ const ResetPassword = () => {
   return (
     <main className="auth-screen-split auth-screen-recovery auth-screen-reset">
       <section className="auth-hero">
-        <div className="auth-hero-header">
-          <Link to="/login" className="auth-brand-badge">
-            <BrandMark size={36} />
-            <span>{t('auth0')}</span>
-          </Link>
-          <LanguageSwitch />
-        </div>
+        <AuthHeroHeader />
 
         <div className="auth-hero-body">
           <h1>{t('auth26')}</h1>
