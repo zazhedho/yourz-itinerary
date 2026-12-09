@@ -23,8 +23,6 @@ import (
 )
 
 const (
-	pendingLimit   = 20
-	hourlyLimit    = 30
 	resendCooldown = time.Minute
 	sendWindow     = time.Hour
 )
@@ -61,7 +59,7 @@ func (s *TripInvitationService) Create(ctx context.Context, userId, tripId strin
 		return dto.InvitationResponse{}, err
 	}
 	return s.send(ctx, trip, owner, func(repo interfacetripinvitation.RepoTripInvitationInterface) (domaintripinvitation.TripInvitation, error) {
-		return loadOrCreateInvitation(ctx, repo, trip, req)
+		return loadOrCreateInvitation(ctx, repo, trip, req, s.config.PendingLimit)
 	})
 }
 

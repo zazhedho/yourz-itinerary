@@ -17,7 +17,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func loadOrCreateInvitation(ctx context.Context, repo interfacetripinvitation.RepoTripInvitationInterface, trip domaintrip.Trip, req dto.CreateInvitationRequest) (domaintripinvitation.TripInvitation, error) {
+func loadOrCreateInvitation(ctx context.Context, repo interfacetripinvitation.RepoTripInvitationInterface, trip domaintrip.Trip, req dto.CreateInvitationRequest, pendingLimit int) (domaintripinvitation.TripInvitation, error) {
 	invitation, err := repo.GetPendingByTripAndEmail(ctx, trip.Id, req.Email)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return invitation, err
@@ -38,7 +38,7 @@ func loadOrCreateInvitation(ctx context.Context, repo interfacetripinvitation.Re
 	if err != nil {
 		return invitation, err
 	}
-	if count >= pendingLimit {
+	if count >= int64(pendingLimit) {
 		return invitation, ErrPendingLimit
 	}
 	return domaintripinvitation.TripInvitation{
@@ -82,7 +82,7 @@ func (s *TripInvitationService) persistSend(ctx context.Context, repo interfacet
 	if err != nil {
 		return err
 	}
-	if count >= hourlyLimit {
+	if count >= int64(s.config.HourlyLimit) {
 		return ErrSendLimit
 	}
 

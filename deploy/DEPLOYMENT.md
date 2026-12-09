@@ -19,6 +19,7 @@ Host nginx terminates TLS and proxies to those ports (`deploy/nginx-zego.conf`).
    - `APP_ENV=production`, `PORT=8080`, `DB_HOST=host.docker.internal`, `REDIS_HOST=host.docker.internal`, `RUN_MIGRATION=true`, fresh `JWT_KEY`, `OTP_SECRET`, `RESET_SECRET`
    - `RESET_URL_TEMPLATE=https://zego.imyourz.com/reset-password?token={token}`
    - `INVITATION_URL_TEMPLATE=https://zego.imyourz.com/invitations/accept?token={token}`. Set this before deploying trip invitations. Invitation email requires the existing SMTP settings. Create and resend return HTTP 503 if either the link template or SMTP is missing.
+   - `INVITATION_MAX_PENDING` (pending invitations per trip) and `INVITATION_MAX_SENDS_PER_HOUR` (sends per inviter per rolling hour) are optional and default to 10 each. Recreate the backend after changing them.
    - `INVITATION_SUBJECT` is optional. The default is `You're invited to a trip on {appName}`, using `AUTH_EMAIL_APP_NAME` for the app name.
    - Frontend runtime values used by `compose.yaml`: `FRONTEND_API_URL=https://api-zego.imyourz.com/api`, `FRONTEND_GOOGLE_CLIENT_ID`, `FRONTEND_GOOGLE_MAPS_API_KEY`, `FRONTEND_GOOGLE_MAPS_MAP_ID`, `FRONTEND_UNSPLASH_ACCESS_KEY`
 6. **GHCR pull**: the images are `ghcr.io/zazhedho/yourz-itinerary-{backend,frontend}`; make them public or run `docker login ghcr.io` as root on the VPS.

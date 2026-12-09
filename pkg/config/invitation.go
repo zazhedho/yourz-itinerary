@@ -8,18 +8,32 @@ import (
 	"yourz-itinerary/utils"
 )
 
+const defaultInvitationLimit = 10
+
 type InvitationConfig struct {
-	URLTemplate string
-	TTL         time.Duration
-	AppName     string
+	URLTemplate  string
+	TTL          time.Duration
+	AppName      string
+	PendingLimit int
+	HourlyLimit  int
 }
 
 func LoadInvitationConfig() InvitationConfig {
 	return InvitationConfig{
-		URLTemplate: strings.TrimSpace(utils.GetEnv("INVITATION_URL_TEMPLATE", "")),
-		TTL:         24 * time.Hour,
-		AppName:     utils.FirstNonEmptyString(utils.GetEnv("AUTH_EMAIL_APP_NAME", ""), utils.GetEnv("APP_NAME", "STARTER-KIT")),
+		URLTemplate:  strings.TrimSpace(utils.GetEnv("INVITATION_URL_TEMPLATE", "")),
+		TTL:          24 * time.Hour,
+		AppName:      utils.FirstNonEmptyString(utils.GetEnv("AUTH_EMAIL_APP_NAME", ""), utils.GetEnv("APP_NAME", "STARTER-KIT")),
+		PendingLimit: positiveEnv("INVITATION_MAX_PENDING", defaultInvitationLimit),
+		HourlyLimit:  positiveEnv("INVITATION_MAX_SENDS_PER_HOUR", defaultInvitationLimit),
 	}
+}
+
+// positiveEnv ignores zero, negative and non-numeric values so a typo cannot disable a quota.
+func positiveEnv(key string, fallback int) int {
+	if value := utils.GetEnv(key, fallback); value > 0 {
+		return value
+	}
+	return fallback
 }
 
 func (c InvitationConfig) AcceptURL(token string) string {

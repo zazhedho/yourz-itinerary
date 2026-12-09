@@ -211,7 +211,7 @@ func invitationServiceForTest() (*TripInvitationService, *invitationRepoStub, *i
 		testInvitee: {Id: testInvitee, Email: strings.ToUpper(testEmail), EmailVerifiedAt: &verified},
 		"other":     {Id: "other", Email: "other@example.com", EmailVerifiedAt: &verified},
 	}}
-	svc := NewTripInvitationService(repo, trip, users, sender, config.InvitationConfig{
+	svc := NewTripInvitationService(repo, trip, users, sender, config.InvitationConfig{PendingLimit: 10, HourlyLimit: 10,
 		URLTemplate: "https://example.com/invitations/accept?token={token}",
 		TTL:         24 * time.Hour,
 	})
@@ -260,7 +260,7 @@ func TestInvitationCreateRules(t *testing.T) {
 			return req
 		}, ErrMemberExists},
 		{"trip limit", func(_ *TripInvitationService, r *invitationRepoStub, req dto.CreateInvitationRequest) dto.CreateInvitationRequest {
-			r.pending = 20
+			r.pending = 10
 			return req
 		}, ErrPendingLimit},
 		{"missing URL", func(s *TripInvitationService, _ *invitationRepoStub, req dto.CreateInvitationRequest) dto.CreateInvitationRequest {
@@ -299,7 +299,7 @@ func TestInvitationRotatesAndNormalizesEmail(t *testing.T) {
 		t.Fatalf("immediate resend = %v", err)
 	}
 	*now = now.Add(time.Minute)
-	repo.pending = 20
+	repo.pending = 10
 	second := createTestInvitation(t, svc, testEmail, "editor")
 	if first.Id != second.Id || second.Role != "editor" || len(repo.rows) != 1 || !second.Resent {
 		t.Fatalf("re-invite did not reuse and update the row: %+v", second)
@@ -330,7 +330,7 @@ func assertUnknownInvitation(t *testing.T, svc *TripInvitationService, token str
 func TestInvitationHourlyLimitAndDeliveryFailure(t *testing.T) {
 	ctx := context.Background()
 	svc, repo, sender, now := invitationServiceForTest()
-	for range 30 {
+	for range 10 {
 		repo.sends = append(repo.sends, now.Add(-59*time.Minute))
 	}
 	req := dto.CreateInvitationRequest{Email: testEmail, Role: "viewer"}
@@ -493,7 +493,7 @@ func TestPendingLimitBoundary(t *testing.T) {
 	for _, tc := range []struct {
 		count int64
 		want  error
-	}{{19, nil}, {20, ErrPendingLimit}} {
+	}{{9, nil}, {10, ErrPendingLimit}} {
 		svc, repo, _, _ := invitationServiceForTest()
 		repo.pending = tc.count
 		_, err := svc.Create(t.Context(), testOwner, testTrip, dto.CreateInvitationRequest{Email: testEmail, Role: "viewer"})

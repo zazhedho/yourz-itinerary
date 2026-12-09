@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Brand colours match the app (frontend/public/favicon.svg and styles).
+// Brand colors match the app (frontend/public/favicon.svg and styles).
 const (
 	colorPrimary = "#0f5c57"
 	colorInk     = "#1d2f5a"
