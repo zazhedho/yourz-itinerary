@@ -74,31 +74,35 @@ func TestItineraryRepoInterfacesDoNotRedeclareGenericMethods(t *testing.T) {
 			t.Fatalf("parse %s: %v", file, err)
 		}
 
-		ast.Inspect(parsed, func(node ast.Node) bool {
-			typeSpec, ok := node.(*ast.TypeSpec)
-			if !ok {
-				return true
-			}
-			interfaceType, ok := typeSpec.Type.(*ast.InterfaceType)
-			if !ok {
-				return true
-			}
-			if !embedsGenericRepository(interfaceType) {
-				return true
-			}
-
-			for _, method := range interfaceType.Methods.List {
-				if len(method.Names) == 0 {
-					continue
-				}
-				name := method.Names[0].Name
-				if _, exists := genericMethods[name]; exists {
-					t.Fatalf("%s redeclares generic repository method %s in %s", typeSpec.Name.Name, name, file)
-				}
-			}
-			return true
-		})
+		for _, found := range genericMethodRedeclarations(parsed, genericMethods) {
+			t.Fatalf("%s redeclares generic repository method %s in %s", found.iface, found.method, file)
+		}
 	}
+}
+
+type genericMethodRedeclaration struct{ iface, method string }
+
+func genericMethodRedeclarations(parsed *ast.File, genericMethods map[string]struct{}) (found []genericMethodRedeclaration) {
+	ast.Inspect(parsed, func(node ast.Node) bool {
+		typeSpec, ok := node.(*ast.TypeSpec)
+		if !ok {
+			return true
+		}
+		interfaceType, ok := typeSpec.Type.(*ast.InterfaceType)
+		if !ok || !embedsGenericRepository(interfaceType) {
+			return true
+		}
+		for _, method := range interfaceType.Methods.List {
+			if len(method.Names) == 0 {
+				continue
+			}
+			if _, exists := genericMethods[method.Names[0].Name]; exists {
+				found = append(found, genericMethodRedeclaration{typeSpec.Name.Name, method.Names[0].Name})
+			}
+		}
+		return true
+	})
+	return found
 }
 
 func embedsGenericRepository(interfaceType *ast.InterfaceType) bool {

@@ -91,13 +91,13 @@ func TestLoggerPublicWritePaths(t *testing.T) {
 	ctx.Set("userId", "user-1")
 	WriteLogWithContext(ctx, LogLevelInfo, "context message")
 
-	if attrs := callerAttrs(0); len(attrs) == 0 {
+	if len(callerAttrs(0)) == 0 {
 		t.Fatal("expected caller attrs")
 	}
 	if normalizeSourceFile("pkg/logger/logger.go") == "" {
 		t.Fatal("expected normalized source file")
 	}
-	if logger := getLogger(); logger == nil {
+	if getLogger() == nil {
 		t.Fatal("expected logger singleton")
 	}
 }
