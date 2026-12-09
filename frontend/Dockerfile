@@ -13,10 +13,11 @@ RUN npm run build
 #    writes env-config.js from its environment at start (see docker/40-env-config.sh).
 FROM nginxinc/nginx-unprivileged:alpine
 USER root
-COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
-COPY --chown=nginx:nginx docker/40-env-config.sh /docker-entrypoint.d/40-env-config.sh
-COPY --chown=nginx:nginx --from=build /app/dist /usr/share/nginx/html
-RUN chmod +x /docker-entrypoint.d/40-env-config.sh && chown nginx:nginx /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/40-env-config.sh /docker-entrypoint.d/40-env-config.sh
+COPY --from=build /app/dist /usr/share/nginx/html
+# Code and config stay root-owned; only the runtime config file is writable by nginx.
+RUN chmod 755 /docker-entrypoint.d/40-env-config.sh && chown nginx:nginx /usr/share/nginx/html/env-config.js
 USER nginx
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
