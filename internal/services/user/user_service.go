@@ -348,7 +348,11 @@ func (s *ServiceUser) Update(ctx context.Context, id string, req dto.UserUpdate)
 	}
 
 	if req.Email != "" {
-		data.Email = utils.SanitizeEmail(req.Email)
+		email := utils.SanitizeEmail(req.Email)
+		if email != data.Email {
+			data.EmailVerifiedAt = nil
+		}
+		data.Email = email
 	}
 
 	if reqRole := strings.TrimSpace(req.Role); reqRole != "" {

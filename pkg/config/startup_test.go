@@ -143,6 +143,7 @@ func clearStartupEnv(t *testing.T) {
 		"SMTP_FROM",
 		"SMTP_SUBJECT",
 		"RESET_SUBJECT",
+		"INVITATION_URL_TEMPLATE",
 		"STORAGE_PROVIDER",
 		"STORAGE_ENDPOINT",
 		"STORAGE_ACCESS_KEY",
@@ -152,5 +153,29 @@ func clearStartupEnv(t *testing.T) {
 		"R2_ACCOUNT_ID",
 	} {
 		t.Setenv(key, "")
+	}
+}
+
+func TestValidateStartupConfigInvitationURL(t *testing.T) {
+	clearStartupEnv(t)
+	setRequiredStartupEnv(t)
+	for _, tc := range []struct {
+		template string
+		valid    bool
+	}{
+		{"", true},
+		{"https://example.com/invitations/accept?token={token}", true},
+		{"http://localhost:5173/invitations/accept", true},
+		{"/invitations/accept?token={token}", false},
+		{"javascript:alert(1)", false},
+		{"https://example.com/invitations/accept#token={token}", false},
+	} {
+		t.Run(tc.template, func(t *testing.T) {
+			t.Setenv("INVITATION_URL_TEMPLATE", tc.template)
+			err := ValidateStartupConfig("8080")
+			if tc.valid && err != nil || !tc.valid && (err == nil || !strings.Contains(err.Error(), "INVITATION_URL_TEMPLATE")) {
+				t.Fatalf("valid=%t, got %v", tc.valid, err)
+			}
+		})
 	}
 }

@@ -1,3 +1,4 @@
+import { PENDING_INVITATION_TOKEN } from '../../utils/invitation'
 import { ArrowLeft, Eye, EyeOff, MailCheck, RefreshCw } from 'lucide-react'
 import AuthJourney from '../../components/common/AuthJourney'
 import { useState, useEffect } from 'react'
@@ -369,7 +370,8 @@ const Register = () => {
       sessionStorage.removeItem('register_form')
       sessionStorage.removeItem('register_otp_step')
       sessionStorage.removeItem('register_otp_cooldown')
-      navigate('/login', { replace: true })
+      const token = sessionStorage.getItem(PENDING_INVITATION_TOKEN)
+      navigate(token ? `/invitations/accept?token=${encodeURIComponent(token)}` : '/login', { replace: true })
     } catch (err) {
       if (!otpStep && isOTPRequiredError(err)) {
         await requestRequiredOTP()
@@ -385,9 +387,8 @@ const Register = () => {
     setError('')
     setGoogleError('')
     setGoogleSubmitting(true)
-    const ok = await googleLogin(idToken)
+    await googleLogin(idToken)
     setGoogleSubmitting(false)
-    if (ok) navigate('/trips', { replace: true })
   }
 
   if (loading) {

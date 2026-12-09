@@ -376,3 +376,7 @@
 .chip-action--danger { border-color: var(--color-danger); color: var(--color-danger); }
 .trip-member-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
 .trip-members > h2 { font: 700 1.6rem/1.1 var(--font-handwriting); }
+.pending-invitations ul { margin: 0; padding: 0; list-style: none; }
+.pending-invitations output, .pending-invitations .trip-member > span { overflow-wrap: anywhere; }
+.pending-invitations time { display: block; color: var(--color-muted); font: var(--text-sm) var(--font-mono); }
+.pending-invitations .chip-action:disabled { opacity: .6; cursor: not-allowed; }

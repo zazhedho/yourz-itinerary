@@ -12,17 +12,19 @@ import (
 )
 
 const defaultSMTPPort = 587
+const defaultInvitationSubject = "You're invited to a trip on {appName}"
 
 type BrevoSender struct {
-	Host         string
-	Port         int
-	User         string
-	Pass         string
-	From         string
-	Subject      string
-	ResetSubject string
-	TTL          time.Duration
-	AppName      string
+	Host              string
+	Port              int
+	User              string
+	Pass              string
+	From              string
+	Subject           string
+	ResetSubject      string
+	InvitationSubject string
+	TTL               time.Duration
+	AppName           string
 }
 
 func NewBrevoSenderFromEnv() (*BrevoSender, error) {
@@ -60,15 +62,16 @@ func NewBrevoSenderFromEnv() (*BrevoSender, error) {
 	}
 
 	return &BrevoSender{
-		Host:         host,
-		Port:         port,
-		User:         user,
-		Pass:         pass,
-		From:         from,
-		Subject:      subject,
-		ResetSubject: resetSubject,
-		TTL:          utils.DurationFromEnv([]string{"OTP_TTL", "OTP_TTL_SECONDS"}, 5*time.Minute),
-		AppName:      appName,
+		Host:              host,
+		Port:              port,
+		User:              user,
+		Pass:              pass,
+		From:              from,
+		Subject:           subject,
+		ResetSubject:      resetSubject,
+		InvitationSubject: utils.GetEnv("INVITATION_SUBJECT", defaultInvitationSubject),
+		TTL:               utils.DurationFromEnv([]string{"OTP_TTL", "OTP_TTL_SECONDS"}, 5*time.Minute),
+		AppName:           appName,
 	}, nil
 }
 
@@ -89,6 +92,12 @@ func (s *BrevoSender) SendPasswordReset(to, token, appName, resetURL string, ttl
 		subject = "Reset Your Password"
 	}
 	msg := buildPasswordResetMessage(s.From, to, subject, appName, token, resetURL, ttl)
+	return s.send(to, msg)
+}
+
+func (s *BrevoSender) SendTripInvitation(to, appName, inviterName, tripTitle, role, acceptURL string, ttl time.Duration) error {
+	appName = utils.FirstNonEmptyString(appName, s.AppName)
+	msg := buildTripInvitationMessage(s.From, to, s.InvitationSubject, appName, invitationMessage{inviterName, tripTitle, role, acceptURL, ttl})
 	return s.send(to, msg)
 }
 
@@ -128,6 +137,24 @@ func buildPasswordResetMessage(from, to, subject, appName, token, resetURL strin
 	textBody += fmt.Sprintf("This request expires in %d minutes.\nIf you did not request this, ignore this email.\n", minutes)
 	htmlBody := fmt.Sprintf(`<p>We received a password reset request for %s.</p>%s<p>This request expires in %d minutes.</p><p>If you did not request this, ignore this email.</p>`, safeAppName, actionHTML, minutes)
 	return buildMultipartMessage(from, to, subject, textBody, htmlBody)
+}
+
+type invitationMessage struct {
+	inviterName, tripTitle, role, acceptURL string
+	ttl                                     time.Duration
+}
+
+func buildTripInvitationMessage(from, to, subject, appName string, invitation invitationMessage) []byte {
+	subject = utils.FirstNonEmptyString(subject, defaultInvitationSubject)
+	subject = strings.ReplaceAll(subject, "{appName}", appName)
+	stripHeaderBreaks := strings.NewReplacer("\r", "", "\n", "").Replace
+	flattenBody := strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ").Replace
+	intro := fmt.Sprintf("%s invited you to join %s as %s.", flattenBody(invitation.inviterName), flattenBody(invitation.tripTitle), flattenBody(invitation.role))
+	expiry := fmt.Sprintf("This invitation expires in %d hours.", int(invitation.ttl.Hours()))
+	textBody := fmt.Sprintf("%s\nAccept invitation: %s\n%s\n", intro, flattenBody(invitation.acceptURL), expiry)
+	htmlBody := fmt.Sprintf(`<p>%s</p><p><a href="%s">Accept invitation</a></p><p>%s</p>`,
+		html.EscapeString(intro), html.EscapeString(invitation.acceptURL), expiry)
+	return buildMultipartMessage(stripHeaderBreaks(from), stripHeaderBreaks(to), stripHeaderBreaks(subject), textBody, htmlBody)
 }
 
 func buildMultipartMessage(from, to, subject, textBody, htmlBody string) []byte {

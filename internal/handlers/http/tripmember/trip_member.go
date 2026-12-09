@@ -27,32 +27,6 @@ func NewTripMemberHandler(s interfacetripmember.ServiceTripMemberInterface) *Tri
 	return &TripMemberHandler{Service: s}
 }
 
-func (h *TripMemberHandler) AddMember(ctx *gin.Context) {
-	logId := utils.GenerateLogId(ctx)
-	logPrefix := "[TripMemberHandler][AddMember]"
-	reqCtx := ctx.Request.Context()
-	scope := authscope.FromContext(reqCtx)
-
-	tripId, err := utils.ValidateUUID(ctx, logId)
-	if err != nil {
-		return
-	}
-
-	var req dto.AddTripMemberRequest
-	if !handlercommon.BindJSON(ctx, logId, &req) {
-		return
-	}
-
-	data, err := h.Service.AddMember(reqCtx, scope.UserID, tripId, req)
-	if err != nil {
-		h.handleServiceError(ctx, logId, logPrefix, err, "AddMember")
-		return
-	}
-
-	res := response.Response(http.StatusCreated, "Member added successfully", logId, data)
-	ctx.JSON(http.StatusCreated, res)
-}
-
 func (h *TripMemberHandler) UpdateMemberRole(ctx *gin.Context) {
 	logId := utils.GenerateLogId(ctx)
 	logPrefix := "[TripMemberHandler][UpdateMemberRole]"
@@ -146,9 +120,6 @@ func (h *TripMemberHandler) handleServiceError(ctx *gin.Context, logId uuid.UUID
 	case errors.Is(err, servicetripmember.ErrMemberNotFound):
 		res := response.Response(http.StatusNotFound, "Member not found", logId, nil)
 		ctx.JSON(http.StatusNotFound, res)
-	case errors.Is(err, servicetripmember.ErrUserNotFound):
-		res := response.Response(http.StatusNotFound, "User with this email is not registered", logId, nil)
-		ctx.JSON(http.StatusNotFound, res)
 	case errors.Is(err, serviceshared.ErrTripNotFound):
 		res := response.Response(http.StatusNotFound, "Trip not found", logId, nil)
 		ctx.JSON(http.StatusNotFound, res)
@@ -161,9 +132,6 @@ func (h *TripMemberHandler) handleServiceError(ctx *gin.Context, logId uuid.UUID
 	case errors.Is(err, servicetripmember.ErrOwnerRoleChange):
 		res := response.Response(http.StatusBadRequest, "Cannot change the owner's role", logId, nil)
 		ctx.JSON(http.StatusBadRequest, res)
-	case errors.Is(err, servicetripmember.ErrDuplicateMember):
-		res := response.Response(http.StatusConflict, "User is already a member of this trip", logId, nil)
-		ctx.JSON(http.StatusConflict, res)
 	default:
 		res := response.InternalServerError(logId)
 		ctx.JSON(http.StatusInternalServerError, res)

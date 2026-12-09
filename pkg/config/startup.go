@@ -23,6 +23,7 @@ func ValidateStartupConfig(port string) error {
 	problems = append(problems, validateDatabaseConfig()...)
 	problems = append(problems, validateOptionalRedisConfig()...)
 	problems = append(problems, validateOptionalSMTPConfig()...)
+	problems = append(problems, validateOptionalInvitationConfig()...)
 	problems = append(problems, validateOptionalStorageConfig()...)
 	problems = append(problems, validateOptionalWeatherConfig()...)
 

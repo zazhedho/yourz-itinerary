@@ -23,9 +23,6 @@ type tripMemberServiceMock struct {
 	err    error
 }
 
-func (m *tripMemberServiceMock) AddMember(ctx context.Context, userId, tripId string, req dto.AddTripMemberRequest) (dto.TripMemberResponse, error) {
-	return m.member, m.err
-}
 func (m *tripMemberServiceMock) UpdateMemberRole(ctx context.Context, userId, tripId, memberId string, req dto.UpdateTripMemberRoleRequest) (dto.TripMemberResponse, error) {
 	return m.member, m.err
 }
@@ -70,34 +67,6 @@ func authClaims(userID, username, role string) map[string]interface{} {
 	}
 }
 
-func TestTripMemberAddMemberSuccess(t *testing.T) {
-	handler := NewTripMemberHandler(&tripMemberServiceMock{
-		member: dto.TripMemberResponse{Id: "m-1", UserId: "user-b", Role: "viewer"},
-	})
-	rec := performTripMemberRequest(http.MethodPost, "/api/trips/:id/members", "/api/trips/550e8400-e29b-41d4-a716-446655440000/members",
-		dto.AddTripMemberRequest{Email: "b@test.com", Role: "viewer"},
-		handler.AddMember,
-		authClaims("u-1", "alice", "member"),
-	)
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
-	}
-}
-
-func TestTripMemberAddMemberForbidden(t *testing.T) {
-	handler := NewTripMemberHandler(&tripMemberServiceMock{
-		err: serviceshared.ErrAccessDenied,
-	})
-	rec := performTripMemberRequest(http.MethodPost, "/api/trips/:id/members", "/api/trips/550e8400-e29b-41d4-a716-446655440000/members",
-		dto.AddTripMemberRequest{Email: "b@test.com", Role: "viewer"},
-		handler.AddMember,
-		authClaims("u-1", "bob", "member"),
-	)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("expected 403, got %d: %s", rec.Code, rec.Body.String())
-	}
-}
-
 func TestTripMemberOwnerLeaveBadRequest(t *testing.T) {
 	handler := NewTripMemberHandler(&tripMemberServiceMock{
 		err: servicetripmember.ErrOwnerLeave,
@@ -111,20 +80,6 @@ func TestTripMemberOwnerLeaveBadRequest(t *testing.T) {
 	}
 }
 
-func TestTripMemberDuplicateConflict(t *testing.T) {
-	handler := NewTripMemberHandler(&tripMemberServiceMock{
-		err: servicetripmember.ErrDuplicateMember,
-	})
-	rec := performTripMemberRequest(http.MethodPost, "/api/trips/:id/members", "/api/trips/550e8400-e29b-41d4-a716-446655440000/members",
-		dto.AddTripMemberRequest{Email: "b@test.com", Role: "viewer"},
-		handler.AddMember,
-		authClaims("u-1", "alice", "member"),
-	)
-	if rec.Code != http.StatusConflict {
-		t.Fatalf("expected 409, got %d: %s", rec.Code, rec.Body.String())
-	}
-}
-
 func TestTripMemberMutationAndErrorMappings(t *testing.T) {
 	validTrip := "/api/trips/550e8400-e29b-41d4-a716-446655440000"
 	validMember := validTrip + "/members/member-1"
@@ -134,7 +89,6 @@ func TestTripMemberMutationAndErrorMappings(t *testing.T) {
 		want int
 	}{
 		{"member missing", servicetripmember.ErrMemberNotFound, http.StatusNotFound},
-		{"user missing", servicetripmember.ErrUserNotFound, http.StatusNotFound},
 		{"trip missing", serviceshared.ErrTripNotFound, http.StatusNotFound},
 		{"owner remove", servicetripmember.ErrOwnerRemove, http.StatusBadRequest},
 		{"owner leave", servicetripmember.ErrOwnerLeave, http.StatusBadRequest},
@@ -163,7 +117,7 @@ func TestTripMemberMutationAndErrorMappings(t *testing.T) {
 	if rec := performTripMemberRequest(http.MethodPut, "/api/trips/:id/members", validTrip+"/members", dto.UpdateTripMemberRoleRequest{Role: "viewer"}, handler.UpdateMemberRole, authClaims("u-1", "alice", "member")); rec.Code != http.StatusBadRequest {
 		t.Fatalf("missing member status=%d", rec.Code)
 	}
-	if rec := performTripMemberRequest(http.MethodPost, "/api/trips/:id/members", validTrip+"/members", "invalid", handler.AddMember, authClaims("u-1", "alice", "member")); rec.Code != http.StatusBadRequest {
+	if rec := performTripMemberRequest(http.MethodPut, "/api/trips/:id/members/:member_id", validMember, "invalid", handler.UpdateMemberRole, authClaims("u-1", "alice", "member")); rec.Code != http.StatusBadRequest {
 		t.Fatalf("invalid JSON status=%d", rec.Code)
 	}
 }
