@@ -151,9 +151,11 @@ func buildTripInvitationMessage(from, to, subject, appName string, invitation in
 	flattenBody := strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ").Replace
 	intro := fmt.Sprintf("%s invited you to join %s as %s.", flattenBody(invitation.inviterName), flattenBody(invitation.tripTitle), flattenBody(invitation.role))
 	expiry := fmt.Sprintf("This invitation expires in %d hours.", int(invitation.ttl.Hours()))
-	textBody := fmt.Sprintf("%s\nAccept invitation: %s\n%s\n", intro, flattenBody(invitation.acceptURL), expiry)
-	htmlBody := fmt.Sprintf(`<p>%s</p><p><a href="%s">Accept invitation</a></p><p>%s</p>`,
-		html.EscapeString(intro), html.EscapeString(invitation.acceptURL), expiry)
+	const ignoreNote = "If you did not expect this invitation, ignore this email."
+	textBody := fmt.Sprintf("%s\nAccept invitation: %s\n%s\n%s\n", intro, flattenBody(invitation.acceptURL), expiry, ignoreNote)
+	safeURL := html.EscapeString(invitation.acceptURL)
+	htmlBody := fmt.Sprintf(`<p>%s</p><p><a href="%s">Accept invitation</a></p><p>If the link does not work, copy this URL:<br><span style="word-break:break-all">%s</span></p><p>%s</p><p>%s</p>`,
+		html.EscapeString(intro), safeURL, safeURL, expiry, ignoreNote)
 	return buildMultipartMessage(stripHeaderBreaks(from), stripHeaderBreaks(to), stripHeaderBreaks(subject), textBody, htmlBody)
 }
 
