@@ -45,7 +45,7 @@ func (h *TripInvitationHandler) Create(ctx *gin.Context) {
 	}
 	action, message := domainaudit.ActionCreate, "Invitation created"
 	if data.Resent {
-		action, message = domainaudit.ActionUpdate, "Invitation resent"
+		action, message = domainaudit.ActionUpdate, messageInvitationResent
 	}
 	h.writeAudit(ctx, action, message, tripId, data.Id)
 	ctx.JSON(http.StatusCreated, response.Response(http.StatusCreated, message, logId, data))
@@ -78,8 +78,8 @@ func (h *TripInvitationHandler) Resend(ctx *gin.Context) {
 		handleServiceError(ctx, logId, err)
 		return
 	}
-	h.writeAudit(ctx, domainaudit.ActionUpdate, "Invitation resent", tripId, invitationId)
-	ctx.JSON(http.StatusOK, response.Response(http.StatusOK, "Invitation resent", logId, data))
+	h.writeAudit(ctx, domainaudit.ActionUpdate, messageInvitationResent, tripId, invitationId)
+	ctx.JSON(http.StatusOK, response.Response(http.StatusOK, messageInvitationResent, logId, data))
 }
 
 func (h *TripInvitationHandler) Revoke(ctx *gin.Context) {

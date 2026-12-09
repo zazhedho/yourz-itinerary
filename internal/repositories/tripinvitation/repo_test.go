@@ -47,22 +47,7 @@ func TestAcceptInTx(t *testing.T) {
 				WithArgs("hash", 1).
 				WillReturnRows(sqlmock.NewRows([]string{"id", "trip_id", "role", "status", "invited_by"}).
 					AddRow("invite", "trip", "editor", tc.status, "owner"))
-			if tc.checkError == nil && tc.status == "accepted" {
-				mock.ExpectQuery(`SELECT "id" FROM "trips".*deleted_at`).WithArgs("trip", 1).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("trip"))
-				mock.ExpectQuery(`SELECT .* FROM "trip_members".*deleted_at`).WithArgs("trip", "invitee", 1).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("member"))
-			}
-			if tc.checkError == nil && tc.status == "pending" {
-				mock.ExpectQuery(`SELECT "id" FROM "trips".*deleted_at.* FOR SHARE`).
-					WithArgs("trip", 1).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("trip"))
-				insert := mock.ExpectExec(`INSERT INTO "trip_members".* ON CONFLICT \("trip_id","user_id"\) WHERE deleted_at IS NULL DO NOTHING`)
-				if tc.joinError == nil {
-					insert.WillReturnResult(sqlmock.NewResult(0, 0))
-					mock.ExpectExec(`UPDATE "trip_invitations" SET .* WHERE "id" =`).
-						WillReturnResult(sqlmock.NewResult(0, 1))
-				} else {
-					insert.WillReturnError(tc.joinError)
-				}
-			}
+			expectAcceptQueries(mock, tc.status, tc.checkError, tc.joinError)
 			wantErr := tc.checkError
 			if wantErr == nil {
 				wantErr = tc.joinError
@@ -85,5 +70,24 @@ func TestAcceptInTx(t *testing.T) {
 				t.Fatalf("unmet sql expectations: %v", err)
 			}
 		})
+	}
+}
+
+func expectAcceptQueries(mock sqlmock.Sqlmock, status string, checkError, joinError error) {
+	if checkError == nil && status == "accepted" {
+		mock.ExpectQuery(`SELECT "id" FROM "trips".*deleted_at`).WithArgs("trip", 1).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("trip"))
+		mock.ExpectQuery(`SELECT .* FROM "trip_members".*deleted_at`).WithArgs("trip", "invitee", 1).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("member"))
+	}
+	if checkError == nil && status == "pending" {
+		mock.ExpectQuery(`SELECT "id" FROM "trips".*deleted_at.* FOR SHARE`).
+			WithArgs("trip", 1).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("trip"))
+		insert := mock.ExpectExec(`INSERT INTO "trip_members".* ON CONFLICT \("trip_id","user_id"\) WHERE deleted_at IS NULL DO NOTHING`)
+		if joinError == nil {
+			insert.WillReturnResult(sqlmock.NewResult(0, 0))
+			mock.ExpectExec(`UPDATE "trip_invitations" SET .* WHERE "id" =`).
+				WillReturnResult(sqlmock.NewResult(0, 1))
+		} else {
+			insert.WillReturnError(joinError)
+		}
 	}
 }

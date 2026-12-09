@@ -16,6 +16,8 @@ import (
 	"yourz-itinerary/utils"
 )
 
+const messageInvitationResent = "Invitation resent"
+
 func invitationPath(ctx *gin.Context, logId uuid.UUID) (string, string, bool) {
 	tripId, err := utils.ValidateUUID(ctx, logId)
 	if err != nil {

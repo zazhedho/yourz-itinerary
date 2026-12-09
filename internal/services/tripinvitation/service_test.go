@@ -182,7 +182,7 @@ type invitationMailerStub struct {
 	err                                 error
 }
 
-func (m *invitationMailerStub) SendTripInvitation(to, _ string, inviter, title, role, acceptURL string, ttl time.Duration) error {
+func (m *invitationMailerStub) SendTripInvitation(to, _, inviter, title, role, acceptURL string, ttl time.Duration) error {
 	m.to, m.inviter, m.title, m.role, m.inviteURL, m.ttl = to, inviter, title, role, acceptURL, ttl
 	return m.err
 }
