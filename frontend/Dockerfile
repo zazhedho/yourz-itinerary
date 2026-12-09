@@ -2,7 +2,7 @@
 
 # 1) Build the Vite bundle. The output is platform-independent JavaScript, so it
 #    builds natively without QEMU.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
