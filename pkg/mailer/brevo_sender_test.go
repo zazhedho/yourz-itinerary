@@ -112,6 +112,9 @@ func TestBuildTripInvitationMessage(t *testing.T) {
 	if strings.Contains(html, "<script>") {
 		t.Fatal("raw HTML in invitation")
 	}
+	if strings.Count(html, "first=1&amp;token=test") < 2 || !strings.Contains(html, "If you did not expect this invitation") {
+		t.Fatalf("link must be shown as visible text and the footer present: %q", html)
+	}
 
 	sender.InvitationSubject = "Join {appName}\r\n"
 	message = string(buildTripInvitationMessage(sender.From, "to@example.com", sender.InvitationSubject, "Zego", invitationMessage{"Alice", "Trip", "editor", "https://example.com/accept", 24 * time.Hour}))
