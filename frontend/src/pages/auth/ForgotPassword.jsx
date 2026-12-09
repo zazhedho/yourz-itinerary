@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import AuthJourney from '../../components/common/AuthJourney'
 import { Link } from 'react-router-dom'
-import { MapPin } from 'lucide-react'
 
 import { useT } from '../../i18n/useT'
-import LanguageSwitch from '../../components/common/LanguageSwitch'
 import ErrorBanner from '../../components/common/ErrorBanner'
 import { getErrorMessage } from '../../services/api'
 import authService from '../../services/authService'
+import AuthHeroHeader from '../../components/common/AuthHeroHeader'
 
 const cooldownStorageKey = 'forgot_password_cooldown'
 
@@ -56,13 +55,7 @@ const ForgotPassword = () => {
   return (
     <main className="auth-screen-split auth-screen-recovery auth-screen-forgot">
       <section className="auth-hero">
-        <div className="auth-hero-header">
-          <Link to="/login" className="auth-brand-badge">
-            <MapPin size={20} />
-            <span>{t('auth0')}</span>
-          </Link>
-          <LanguageSwitch />
-        </div>
+        <AuthHeroHeader />
 
         <div className="auth-hero-body">
           <h1>{t('auth15')}</h1>

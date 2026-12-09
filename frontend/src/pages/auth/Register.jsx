@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, MailCheck, MapPin, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, MailCheck, RefreshCw } from 'lucide-react'
 import AuthJourney from '../../components/common/AuthJourney'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -20,6 +20,7 @@ import {
 } from '../../utils/passwordValidation'
 import { sanitizeBlurInput, sanitizeLiveInput, sanitizeNoWhitespaceInput } from '../../utils/inputSanitizer'
 import { getGoogleClientId } from '../../utils/runtimeConfig'
+import AuthHeroHeader from '../../components/common/AuthHeroHeader'
 
 const isOTPRequiredError = (err) => getErrorMessage(err, '').toLowerCase().includes('otp_code is required')
 
@@ -438,13 +439,7 @@ const Register = () => {
   return (
     <main className="auth-screen-split auth-screen-register">
       <section className="auth-hero">
-        <div className="auth-hero-header">
-          <Link to="/login" className="auth-brand-badge">
-            <MapPin size={20} />
-            <span>{t('auth0')}</span>
-          </Link>
-          <LanguageSwitch />
-        </div>
+        <AuthHeroHeader />
 
         <div className="auth-hero-body">
           <h1>{otpStep ? t('auth58') : t('auth59')}</h1>
