@@ -23,8 +23,9 @@ const InvitationRow = ({ invitation, busy, onResend, onRevoke }) => {
   const expiresLabel = expiry.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   useEffect(() => {
-    if (!(expiryTime >= now)) return
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, expiryTime - Date.now() + 1))
+    const remaining = expiryTime - now
+    if (Number.isNaN(remaining) || remaining < 0) return
+    const timer = setTimeout(() => setNow(Date.now()), remaining + 1)
     return () => clearTimeout(timer)
   }, [expiryTime, now])
 
