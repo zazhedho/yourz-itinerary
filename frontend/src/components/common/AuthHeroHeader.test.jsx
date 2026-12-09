@@ -18,7 +18,7 @@ describe('AuthHeroHeader', () => {
         </MemoryRouter>
       </I18nProvider>,
     )
-    const brand = screen.getByRole('link', { name: 'Yourz Itinerary' })
+    const brand = screen.getByRole('link', { name: 'Zego' })
     expect(brand).toHaveAttribute('href', '/login')
     expect(brand).toHaveClass('auth-brand-badge')
     expect(brand.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument()

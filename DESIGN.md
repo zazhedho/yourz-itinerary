@@ -1,5 +1,5 @@
 ---
-name: Yourz Itinerary
+name: Zego
 description: A shared trip planner built as a field journal you carry: teal bookcloth cover, dotted cool-white pages, ballpoint ink, washi-tape day tabs and a yellow highlighter for "now".
 colors:
   field: "#0f5c57"
@@ -113,7 +113,7 @@ components:
     padding: "0.05rem 0.5rem"
 ---
 
-# Design System: Yourz Itinerary
+# Design System: Zego
 
 ## Overview
 

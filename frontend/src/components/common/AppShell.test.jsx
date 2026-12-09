@@ -53,7 +53,7 @@ describe('AppShell', () => {
 describe('AppShell brand', () => {
   it('links the brand mark and name to the trips page', () => {
     renderShell('/trips')
-    const brand = screen.getByRole('link', { name: 'Yourz Itinerary' })
+    const brand = screen.getByRole('link', { name: 'Zego' })
     expect(brand).toHaveAttribute('href', '/trips')
     expect(brand.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument()
   })

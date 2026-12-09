@@ -1,7 +1,9 @@
 {
-  "name": "Yourz Itinerary",
-  "short_name": "Yourz",
+  "id": "/",
+  "name": "Zego",
+  "short_name": "Zego",
   "description": "Plan trips together: itineraries, members, activities and places in one journal.",
+  "lang": "id-ID",
   "start_url": "/trips",
   "scope": "/",
   "display": "standalone",

@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎫 Yourz Itinerary
+# 🎫 Zego
 
 **Plan trips together. Know what's next.**
 
@@ -357,7 +357,7 @@ Optional flags: `--parent-name education` · `--resource reports` · `--actions 
 <details>
 <summary><b>🇮🇩 Ringkasan Bahasa Indonesia</b></summary>
 
-**Yourz Itinerary** adalah perencana perjalanan bersama. Satu orang menyusun rencana, anggota lain ikut mengedit atau sekadar mengikuti.
+**Zego** adalah perencana perjalanan bersama. Satu orang menyusun rencana, anggota lain ikut mengedit atau sekadar mengikuti.
 
 - **Jalankan:** salin `.env.example` ke `.env`, jalankan `go run .` (migrasi otomatis lalu server menyala), kemudian `cd frontend && npm install && npm run dev`.
 - **Peran:** `owner` (semua), `editor` (ubah trip, hari, aktivitas), `viewer` (hanya lihat).

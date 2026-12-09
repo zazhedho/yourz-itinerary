@@ -1,4 +1,4 @@
-// The Yourz Itinerary mark: a smiling location pin. No background so it sits on teal or paper.
+// The Zego mark: a smiling location pin. No background so it sits on teal or paper.
 const BrandMark = ({ size = 24, className }) => (
   <svg aria-hidden="true" className={className} focusable="false" height={size} viewBox="0 0 64 64" width={size} xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="33" cy="53" rx="9.5" ry="2.4" fill="#0a403c"/>

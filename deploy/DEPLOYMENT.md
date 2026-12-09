@@ -1,6 +1,6 @@
 # Deployment
 
-Pipeline: `CI` (lint, vet, tests, govulncheck, frontend) → `Build Yourz Itinerary Images` (GHCR, amd64+arm64) → `Deploy Yourz Itinerary` (SSH to the OCI VPS, pull the SHA-tagged image, health-check over loopback and HTTPS). `Sonar` fails a PR/main build when SonarCloud has open issues.
+Pipeline: `CI` (lint, vet, tests, govulncheck, frontend) → `Build Zego Images` (GHCR, amd64+arm64) → `Deploy Zego` (SSH to the OCI VPS, pull the SHA-tagged image, health-check over loopback and HTTPS). `Sonar` fails a PR/main build when SonarCloud has open issues.
 
 | | Host | Container → host port |
 |---|---|---|
@@ -29,6 +29,6 @@ Host nginx terminates TLS and proxies to those ports (`deploy/nginx-zego.conf`).
 
 ## Operating
 
-- Deploy: merge to `main` (or run `Deploy Yourz Itinerary` manually on `main`).
+- Deploy: merge to `main` (or run `Deploy Zego` manually on `main`).
 - Roll back: run the deploy workflow for an earlier commit, or on the VPS set the image tag in a compose override and `docker compose up -d`.
 - Logs: `/var/log/apps/yourz-itinerary-backend`, `docker logs yourz-itinerary-frontend`.
